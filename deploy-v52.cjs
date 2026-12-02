@@ -85,3 +85,42 @@ const root=path.join(__dirname,'release');
 "FyIc67Tk+FylbKzroI3JRMxX7YPE/Cg/hFfCQQ7dqvj8mMwhY91Esu2XNXf1XjCUR0RZ5nzkxpui8FDiFxiDr5J9VX+ERs6PjX2Jzg2NDY9PjJwdl3Ph34iw1pP14JGiBi8W1X+3/QNUGu91",
 ].join(''),'base64'));if(crypto.createHash('sha256').update(data).digest('hex')!=='7f7f5690ffb4981682f661ed18372f6f4c1344d4372baea990e8e5e3342e7bb7')throw Error('V5.2 checksum mismatch');fs.writeFileSync(path.join(root,"public/index.html"),data);}
 console.log('V5.2 session restoration and persistent storage support installed');
+// V5.3 replay support: applied after the V5.2 source installation.
+{
+  const files={
+    'server.js':[
+      ["function action(r,i,a,d={},now=Date.now()){",`function resetGame(r,now){
+  const next={code:r.code,pass:r.pass,players:r.players.map(p=>({name:p.name,key:p.key,task:null,arrived:null,gift:null,ready:false})),deck:shuffle(Array.from({length:N},(_,i)=>i)),held:Array(r.players.length).fill(null),round:0,history:[],records:[],phase:'lobby',end:0,since:now,rev:r.rev+1,created:r.created,game:(r.game??1)+1};
+  for(const k of Object.keys(r))delete r[k];Object.assign(r,next);
+}
+function action(r,i,a,d={},now=Date.now()){`],
+      ["switch(a){case'lockLobby':", "switch(a){case'resetGame':h();check(r.phase!=='lobby','目前已在房間大廳');check(d.confirm===true,'請確認結束本局');resetGame(r,now);return true;case'lockLobby':"],
+      ["let out={storage:pool?'postgres':'local',code:r.code", "let out={storage:pool?'postgres':'local',game:r.game??1,code:r.code"],
+      ["action(r,i,d.action,d.data);await save();", "check((d.game??1)===(r.game??1),'本局已變更，請同步最新遊戲進度');action(r,i,d.action,d.data);await save();"],
+      ["version:'5.2'", "version:'5.3'"]
+    ],
+    'public/app.js':[
+      ["function phaseKey(s){let k=s.phase", "function phaseKey(s){let k=(s.game??1)+':'+s.phase"],
+      ["let old=state,prevKey=key;state=s;", "let old=state,prevKey=key;if(old&&(old.game??1)!==(s.game??1)){if($('records').open)$('records').close();$('recordBody').innerHTML='';}state=s;"],
+      ["async function act(a,data={}){if(!session||sending)return false;", "async function act(a,data={},game=state?.game??1){if(!session||sending||game!==(state?.game??1))return false;"],
+      ["'POST',{action:a,data});", "'POST',{action:a,data,game});"],
+      ["function nav(){if(!state)return;let info=", `async function confirmReset(){if(!state?.host||state.phase==='lobby'||sending)return false;const game=state.game??1;if(!window.confirm('確定結束第 '+game+' 局並返回房間？\\n所有玩家本局的抽卡、倒數、禮物登記、PK、配對及懲罰紀錄將清除，無法復原。\\n房間網址、玩家身分及抵達密碼會保留。'))return false;return act('resetGame',{confirm:true},game)}
+function nav(){if(!state)return;let info=`],
+      ["${state.host?' · 主辦人':''}<br><small>", "${state.host?' · 主辦人':''} · 第 ${state.game??1} 局<br><small>"],
+      ["個人恢復碼</button>\x60;if($('roomInfo')", "個人恢復碼</button>${state.host&&state.phase!=='lobby'&&state.phase!=='end'?'<button id=\"resetNav\" class=\"alt\" style=\"width:auto;font-size:13px;padding:6px 10px;margin:4px\">主辦人・結束本局</button>':''}\x60;if($('roomInfo')"],
+      ["$('roomInfo').innerHTML=info;$('recoverNav').onclick", "$('roomInfo').innerHTML=info;if($('resetNav'))$('resetNav').onclick=confirmReset;$('recoverNav').onclick"],
+      ["heading('LOBBY','多人遊戲房間','2～9 人皆可遊玩。主辦人確認實際到場人數後即可開始；開始後不再接受新玩家。')", "heading('LOBBY · GAME '+(s.game??1),'多人遊戲房間',(s.game??1)>1?'上一局已結束，請等待主辦人開始新的一局。房間與玩家身分已保留。':'2～9 人皆可遊玩。主辦人確認實際到場人數後即可開始；開始後不再接受新玩家。')"],
+      ["case'end':html=heading('MERRY CHRISTMAS',s.players.length+' 份禮物・'+s.players.length+' 份驚喜','六週年交換禮物圓滿完成！')+'<div class=\"hero\">🎄</div><h2>全場最終配對名單</h2>'+openingList();break;", "case'end':html=heading('MERRY CHRISTMAS',s.players.length+' 份禮物・'+s.players.length+' 份驚喜','六週年交換禮物圓滿完成！')+(s.host?box('<h3>本局已完成</h3><p>可以保留同一個房間及玩家，重新開始下一局。請先確認所有人已看完本局結果。</p>'+button('resetGame','結束本局・再玩一局')):box('<h3>本局已完成</h3><p>等待主辦人結束本局，重新開始時將自動返回房間大廳。</p>'))+'<div class=\"hero\">🎄</div><h2>全場最終配對名單</h2>'+openingList()+button('otherRoom','返回首頁・其他房間',true);break;"],
+      ["let a=el.dataset.act,v=el.dataset.val;try", "let a=el.dataset.act,v=el.dataset.val,game=state?.game??1;try"],
+      ["switch(a){case'retryResume'", "switch(a){case'resetGame':return confirmReset();case'retryResume'"],
+      ["return await act(a)}finally{animating=false;}", "return await act(a,{},game)}finally{animating=false;}"]
+    ],
+    'public/index.html': [["V5.2","V5.3"],["V5.2","V5.3"],["/app.js?v=5.2","/app.js?v=5.3"]]
+  };
+  for(const [file,patches] of Object.entries(files)){
+    const fp=path.join(root,file);let src=fs.readFileSync(fp,'utf8');
+    for(const [before,after] of patches){if(!src.includes(before))throw Error('V5.3 patch target missing: '+file+' '+before.slice(0,90));src=src.replace(before,after)}
+    fs.writeFileSync(fp,src);
+  }
+  console.log('V5.3 host-only replay and game generation checks installed');
+}
