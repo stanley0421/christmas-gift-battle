@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: christmas-gift-battle-2026
+    runtime: node
+    plan: free
+    region: singapore
+    repo: https://github.com/stanley0421/christmas-gift-battle
+    branch: main
+    autoDeployTrigger: commit
+    buildCommand: mkdir -p release && base64 -d release-v5.0.zip.b64 > /tmp/xmas-release.zip && echo '86e301ad7cd27376f9a421a22773af44cb11b84de34d629c02922b773c160bba  /tmp/xmas-release.zip' | sha256sum -c - && unzip -oq /tmp/xmas-release.zip -d release && npm install --omit=dev --ignore-scripts --no-audit --no-fund && node deploy-v52.cjs && node --check release/server.js
+    startCommand: node release/server.js
+    healthCheckPath: /health
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: christmas-gift-battle-db
+          property: connectionString
