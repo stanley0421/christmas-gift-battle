@@ -124,3 +124,34 @@ function nav(){if(!state)return;let info=`],
   }
   console.log('V5.3 host-only replay and game generation checks installed');
 }
+// V5.4: reliable explicit return to home, independent of browser history errors.
+{
+ const fp=path.join(root,'public/app.js');let src=fs.readFileSync(fp,'utf8');
+ function replace(a,b){if(!src.includes(a))throw Error('V5.4 target missing: '+a.slice(0,100));src=src.replace(a,b)}
+ replace("function saveSession(){if(!validSession(session))return;let ok=keep('xmas5:'+session.code,JSON.stringify(session));keep('xmas5:latest',JSON.stringify(session));try{let u=new URL(location.href);u.searchParams.set('room',session.code);window.history.replaceState(null,'',u)}catch{}return ok}",`function setHomeMode(on){try{if(on)sessionStorage.setItem('xmas5:home','1');else sessionStorage.removeItem('xmas5:home')}catch{}}
+ function homeMode(){try{return sessionStorage.getItem('xmas5:home')==='1'}catch{return false}}
+ function setRoomURL(code){try{let u=new URL(location.href);if(code){u.searchParams.set('room',code);u.searchParams.delete('home')}else{u.searchParams.delete('room');u.searchParams.set('home','1')}if(u.href!==location.href)window.history.replaceState(null,'',u.href)}catch{/* History API failure must never prevent navigation. */}}
+ function saveSession(){if(!validSession(session))return;let ok=keep('xmas5:'+session.code,JSON.stringify(session));keep('xmas5:latest',JSON.stringify(session));setHomeMode(false);setRoomURL(session.code);return ok}`);
+ replace("if(!session||polling||sending&&!force||(!force&&(blocked||Date.now()<retryAfter)))return;polling=true;const attempt=session;", "if(!session||polling||sending&&!force||(!force&&(blocked||Date.now()<retryAfter)))return;const attempt=session;polling=attempt;");
+ replace("}finally{polling=false}}", "}finally{if(polling===attempt)polling=false}}");
+ replace("case'otherRoom':if(!window.confirm('返回首頁？原有遊戲與登入紀錄將保留。'))return;session=null;state=null;blocked=false;roomParam='';window.history.replaceState(null,'',location.pathname);home();return;", "case'otherRoom':return goHome();");
+ replace("function home(){stage='home';",`function goHome(){session=null;state=null;polling=false;blocked=false;retryAfter=0;offline=false;roomParam='';viewMode='main';detail=null;answers=[];localChoice=null;oldClock=null;setHomeMode(true);setRoomURL(null);$('connection').textContent='';let dlg=$('records');if(dlg&&dlg.open){try{dlg.close()}catch{}}home()}
+ function home(){stage='home';`);
+ // Honor explicit home view on refresh; an incoming invitation still selects its room.
+ replace("session=roomParam?loadSession(roomParam):lastSession();if(session){resumeScreen();refresh(true)}else home();", "const explicitHome=new URL(location.href).searchParams.get('home')==='1'||homeMode();session=explicitHome?null:roomParam?loadSession(roomParam):lastSession();if(explicitHome){roomParam='';}if(session){resumeScreen();refresh(true)}else home();");
+ // When following an invitation in the same tab after returning home, prioritize new room links over tab flag.
+ replace("const explicitHome=new URL(location.href).searchParams.get('home')==='1'||homeMode();", "const explicitHome=new URL(location.href).searchParams.get('home')==='1'||(!roomParam&&homeMode());");
+ // Clear the tab flag immediately on explicit resume/join, including if fetch fails.
+ replace("case'resumeLast':session=lastSession();blocked=false;resumeScreen();return refresh(true);", "case'resumeLast':session=lastSession();if(!session)return home();setHomeMode(false);setRoomURL(session.code);blocked=false;retryAfter=0;resumeScreen();return refresh(true);");
+ replace("session={code,token:t};blocked=false;resumeScreen();", "session={code,token:t};setHomeMode(false);setRoomURL(code);blocked=false;retryAfter=0;resumeScreen();");
+ replace("if(old){session=old;blocked=false;resumeScreen();", "if(old){session=old;setHomeMode(false);setRoomURL(code);blocked=false;retryAfter=0;resumeScreen();");
+ replace("if(['join','create','recover'].includes(a))return enter(a);soundReady();", "if(a==='otherRoom')return goHome();if(['join','create','recover'].includes(a))return enter(a);soundReady();");
+ // Persist explicit home even if history APIs are blocked, without overriding a genuinely new invitation.
+ replace("function setHomeMode(on){try{if(on)sessionStorage.setItem('xmas5:home','1');else sessionStorage.removeItem('xmas5:home')}catch{}}", "function setHomeMode(on){try{if(on)sessionStorage.setItem('xmas5:home',new URL(location.href).searchParams.get('room')||'1');else sessionStorage.removeItem('xmas5:home')}catch{}}");
+ replace("function homeMode(){try{return sessionStorage.getItem('xmas5:home')==='1'}catch{return false}}", "function homeMode(){try{let v=sessionStorage.getItem('xmas5:home');return !!v&&(!roomParam||v===roomParam)}catch{return false}}");
+ replace("||(!roomParam&&homeMode());", "||homeMode();");
+ fs.writeFileSync(fp,src);
+ const html=path.join(root,'public/index.html');let h=fs.readFileSync(html,'utf8').replaceAll('V5.3','V5.4').replace('/app.js?v=5.3','/app.js?v=5.4');fs.writeFileSync(html,h);
+ const sv=path.join(root,'server.js');let s=fs.readFileSync(sv,'utf8').replace("version:'5.3'","version:'5.4'");fs.writeFileSync(sv,s);
+ console.log('V5.4 safe home navigation and session switching installed');
+}
