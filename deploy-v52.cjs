@@ -155,3 +155,80 @@ function nav(){if(!state)return;let info=`],
  const sv=path.join(root,'server.js');let s=fs.readFileSync(sv,'utf8').replace("version:'5.3'","version:'5.4'");fs.writeFileSync(sv,s);
  console.log('V5.4 safe home navigation and session switching installed');
 }
+// V5.5 deliberate pacing, explicit selection, participant isolation.
+{
+const fp=path.join(root,'server.js');let s=fs.readFileSync(fp,'utf8');
+const rep=(a,b)=>{if(!s.includes(a))throw Error('V5.5 server missing '+a.slice(0,100));s=s.replace(a,b)};
+rep("r.round++;r.choices={};r.roundWinners=[];stage(r,'count',DUR.count,now)","r.round++;r.choices={};r.confirmed={};r.roundWinners=[];stage(r,'select',0,now)");
+rep("if(!legal(r,i,g))g=pick(available(r).filter(g=>legal(r,i,g)));","check(legal(r,i,g)&&r.confirmed?.[i],'尚有玩家未確認合法選擇');");
+rep("groups:shuffle(Object.entries(map)).map", "groups:shuffle(Object.entries(map)).sort((a,b)=>Number(b[1].length>1)-Number(a[1].length>1)).map");
+rep("stage(r,'selectionResults',DUR.show,now)","stage(r,'selectionResults',0,now)");
+// No random fallback assignment: each round must award a valid selected gift.
+rep("if(!r.roundWinners.length){let i=pick(pending(r)),g=pick(available(r).filter(g=>legal(r,i,g)));award(r,i,g);r.current.groups.push({g,players:[i],winner:i,scores:[],note:'保證合法分配的補充配對'})}","check(r.roundWinners.length>0,'本輪未產生有效配對，請主辦人重新開局');");
+s=s.replaceAll("stage(r,'roundResult',DUR.show,now)","stage(r,'roundResult',0,now)").replaceAll("stage(r,'groupResult',DUR.show,now)","stage(r,'groupResult',0,now)").replaceAll("stage(r,'fateResult',DUR.show,now)","stage(r,'fateResult',0,now)").replaceAll("stage(r,'penaltyResult',DUR.show,now)","stage(r,'penaltyResult',0,now)").replaceAll("stage(r,'openedGift',DUR.show,now)","stage(r,'openedGift',0,now)");
+rep("function tick(r,now=Date.now()){if(!r.end||now<r.end)return false;", "function tick(r,now=Date.now()){if(['select','selectionResults','groupResult','roundResult','fateVote','fateResult','penaltyResult','openedGift'].includes(r.phase)){if(r.end){r.end=0;r.rev++;return true}return false}if(!r.end||now<r.end)return false;");
+rep("case'count':stage(r,'select',DUR.select,now);break;", "case'count':r.confirmed={};stage(r,'select',0,now);break;");
+rep("if(r.phase==='roundReady'&&pending(r).every(i=>r.players[i].ready))startRound(r,now);", "");
+rep("case'choose':phase('select');check(legal(r,i,d.g),'禮物不可選');r.choices[i]=d.g;break;", "case'choose':phase('select');check(Number.isInteger(d.g)&&d.g!==i,'不能選自己的禮物');check(!r.confirmed?.[i],'請先取消確認');check(legal(r,i,d.g),'禮物不可選');r.choices[i]=d.g;break;case'confirmChoice':phase('select');check(pending(r).includes(i)&&legal(r,i,r.choices[i]),'請先選擇一份可取得的禮物');(r.confirmed??={})[i]=true;break;case'unconfirmChoice':phase('select');check(pending(r).includes(i),'你已取得禮物');delete (r.confirmed??={})[i];break;case'revealChoices':h();phase('select');check(pending(r).every(j=>r.confirmed?.[j]&&legal(r,j,r.choices[j])),'等待所有選禮者確認');groups(r,now);break;case'continueResult':h();phase('selectionResults','groupResult','roundResult','fateResult','penaltyResult','openedGift');if(r.phase==='selectionResults'||r.phase==='groupResult')nextGroup(r,now);else if(r.phase==='roundResult'){if(pending(r).length){r.players.forEach(p=>p.ready=false);stage(r,'roundReady',0,now)}else stage(r,'fateDraw',0,now)}else if(r.phase==='openedGift')stage(r,r.opened.length===r.players.length?'end':'reveal',0,now);else nextPenalty(r,now);break;");
+rep("if(b.ids.every(i=>b.ready.includes(i)))stage(r,'pkCount',DUR.pkcount,now);break;", "break;case'pkUnready':phase('pkReady');check(b.ids.includes(i),'你是觀戰者');b.ready=b.ready.filter(j=>j!==i);break;case'pkStart':h();phase('pkReady');check(b.ids.every(j=>b.ready.includes(j)),'等待所有參賽者閱讀規則及準備');stage(r,'pkCount',DUR.pkcount,now);break;");
+rep("r.fate==='destiny'?DUR.vote:0", "0");
+rep("case'vote':phase('fateVote');", "case'finishEmptyVote':h();phase('fateVote');check(!ids(r).some(j=>canSwap(r,r.last,j)),'仍有符合交換條件的玩家');fateDone(r,null,now);break;case'vote':phase('fateVote');");
+rep("chosen:Object.keys(r.choices||{}).length,history:","choiceConfirmed:!!r.confirmed?.[i],confirmedCount:pending(r).filter(j=>r.confirmed?.[j]).length,chosen:Object.keys(r.choices||{}).length,history:");
+rep("version:'5.4'","version:'5.5'");
+// A delayed browser request must not execute in a later phase/round.
+rep("action(r,i,d.action,d.data);await save();", "if(d.step)check(d.step.phase===r.phase&&d.step.round===r.round&&d.step.since===r.since&&d.step.groupIndex===(r.groupIndex??null),'遊戲階段已變更，請同步後再操作');action(r,i,d.action,d.data);await save();");
+fs.writeFileSync(fp,s);
+}
+{
+const fp=path.join(root,'public/app.js');let s=fs.readFileSync(fp,'utf8');
+const rep=(a,b)=>{if(!s.includes(a))throw Error('V5.5 client missing '+a.slice(0,100));s=s.replace(a,b)};
+rep("const watch=()=>'<div class=\"watch\">● 自動觀戰中，無須操作</div>',ownLive=()=>held()!=null?box(`", "const watch=()=>'<div class=\"watch\">等待本階段完成；非參與者無須操作。</div>',ownLive=()=>held()!=null?box(`");
+// Explicit disabled tiles; only selectable gifts can send a choose action.
+rep("act==='choose'&&g===state.me?'disabled':''", "act==='choose'&&(g===state.me||!state.legal.includes(g)||state.choiceConfirmed)?'disabled':''");
+rep("g===state.me?'自己的禮物':act==='choose'?(state.choice===g?'✓ 已選擇':'可選擇'):'查看提示'", "g===state.me?'🔒 自己的禮物・禁止選擇':act==='choose'?(!state.legal.includes(g)?'🔒 暫不可選（避免自己配對）':state.choice===g?'✓ 已選擇':'可選擇'):'查看提示'");
+// Strong personal status, visible even when the host is controlling the stage.
+rep("<div class=\"muted5\">🔒 你已取得 ${giftName(held())}</div>","<div class=\"myLocked55\"><strong>✓ 你已成功取得禮物</strong><b>${giftName(held())}</b><small>已鎖定配對，不再參加後續搶禮或 PK。請觀戰，最終機會／命運仍可能交換。</small></div>");
+rep("${held()!=null?`<div class=\"myLocked55\">", "${held()!=null?`<div class=\"myLocked55\">");
+rep("</small></div>`:''}`}}", "</small></div>`:'<div class=\"myPending55\">尚未取得禮物・仍有下一輪搶禮機會</div>'}` }updateHostControls()}");
+// All host actions placed in a stable panel, updated without disturbing player selections.
+rep("function readyContent(){", `function hostControls(){if(!state?.host)return '';let s=state,b=s.battle,done=nready()===pending().length;switch(s.phase){case'exhibit':case'roundReady':return button('roundStart',s.round?'主辦人・開始下一輪選禮':'主辦人・開始第一輪選禮',false,!done);case'select':return button('revealChoices','主辦人・公布本輪選擇',false,s.confirmedCount!==pending().length);case'selectionResults':return button('continueResult','主辦人・開始處理本輪配對');case'pkReady':return button('pkStart','主辦人・開始 PK（5 秒預備）',false,!b.ids.every(i=>b.ready.includes(i)));case'groupResult':return button('continueResult','主辦人・繼續本輪');case'roundResult':return button('continueResult',pending().length?'主辦人・前往下一輪準備':'主辦人・進入機會與命運');case'fateVote':return s.swapOptions.length===0?button('finishEmptyVote','主辦人・無可交換對象，繼續'):'';case'fateResult':case'penaltyResult':return button('continueResult','主辦人・確認結果，繼續');case'openedGift':return button('continueResult',s.opened.length===s.players.length?'主辦人・完成整場遊戲':'主辦人・揭曉下一份禮物');default:return ''}}
+function updateHostControls(){let el=$('hostControls55');if(!el)return;let html=hostControls();if(el.innerHTML!==html)el.innerHTML=html;el.hidden=!html}
+function readyContent(){`);
+rep("+(state.host&&state.phase==='exhibit'?button('roundStart','主辦人・正式開始第一輪',false,!done):'<p>全員準備完成後，'+(state.phase==='exhibit'?'等待主辦人開始。':'系統自動開始下一輪。')+'</p>')", "+'<p>全員確認準備後，由主辦人開始；本頁不會倒數。</p>'");
+rep("'等待下一輪準備', '其他玩家正在確認下一輪，無須操作。'", "'已取得禮物・觀戰中', '你不需要參加下一輪。其他尚未取得禮物的玩家正在準備。'");
+rep("'可以返回查看禮物；所有尚未配對的玩家都準備好才開始。'", "'先看完規則及禮物提示，再按準備。只能選別人的禮物；多人選同一份才需要 PK，最高分獲得，其他人下一輪再選。所有尚未配對者準備後，由主辦人開始。'");
+rep("s.phase==='exhibit'?s.players.map((_,i)=>i):s.legal", "s.phase==='exhibit'?s.players.map((_,i)=>i):s.players.map((p,i)=>i).filter(i=>!s.players.some(p=>p.held===i))");
+const start=s.indexOf("case'select':if(held()!=null)");const end=s.indexOf("case'selectionResults':html=",start);if(start<0||end<0)throw Error('select render not found');s=s.slice(0,start)+`case'select':if(held()!=null){html=heading('ROUND '+s.round,'已取得禮物・觀戰中','其他尚未配對的玩家正在秘密選禮。你不用再選。')+ownLive()+\x60<div id="chosenCount">\${s.confirmedCount} / \${list.length} 人已確認</div>\x60+watch();break}html=heading('ROUND '+s.round,'秘密選禮｜不限時','點選想要的禮物查看提示，按確認才算完成。不能選自己的禮物。只有一人選就直接配對；多人選同一份時，全部一起 PK，最高分取得，其他人下一輪再選。')+\x60<div class="picked" id="picked">\${s.choice==null?'尚未選擇':'目前選擇：'+giftName(s.choice)}</div><div id="chosenCount">\${s.confirmedCount} / \${list.length} 人已確認</div>\x60+wall(s.players.map((p,i)=>i).filter(i=>!s.players.some(p=>p.held===i)),'choose')+\x60<div id="choiceDetail">\${s.choice==null?'':hint(s.choice)}</div><div id="confirmChoice55">\${choiceButtons()}</div>\x60;break;
+`+s.slice(end);
+rep("function updateSelection(){",`function choiceButtons(){return held()!=null?'':state.choiceConfirmed?box('<strong>✓ 已確認選擇</strong><p>等待其他玩家確認及主辦人公布。不會自動倒數。</p>'+button('unconfirmChoice','取消確認・重新選擇',true)):button('confirmChoice','確認我的選擇',false,state.choice==null)}
+function updateSelection(){`);
+rep("el.querySelector('.selectedLabel5').textContent=active?'✓ 已選擇':'可選擇'", "let gId=+el.dataset.val;el.disabled=state.choiceConfirmed||gId===state.me||!state.legal.includes(gId);el.querySelector('.selectedLabel5').textContent=gId===state.me?'🔒 自己的禮物・禁止選擇':!state.legal.includes(gId)?'🔒 暫不可選（避免自己配對）':active?'✓ 已選擇':'可選擇'");
+rep("$('choiceDetail').innerHTML=g==null?'':hint(g)}", "$('choiceDetail').innerHTML=g==null?'':hint(g);if($('confirmChoice55'))$('confirmChoice55').innerHTML=choiceButtons()}");
+rep("`${state.chosen} / ${pending().length} 人已選擇`;if(state.choice!==old.choice)updateSelection();", "`${state.confirmedCount} / ${pending().length} 人已確認`;if(state.choice!==old.choice||state.choiceConfirmed!==old.choiceConfirmed)updateSelection();");
+rep("'多人選擇相同禮物才進入 PK。'", "'先確認每份禮物有哪些人選擇。多人同選會一起 PK，勝者取得；其餘玩家下一輪再選。主辦人確認後才繼續。'");
+rep("</div>`+timeBox()+watch();break;\ncase'pkReady'", "</div>`+watch();break;\ncase'pkReady'");
+rep("<strong>最高分獲得禮物。同分將加賽。</strong>","<strong>所有列出的參賽者同時競賽，最高分取得禮物，其餘人下輪再選。同分加賽。</strong><p>不限時閱讀規則，所有人確認後由主辦人開始。</p>");
+rep("button('pkReady','我已看完規則・準備 PK',false,b.ready.includes(s.me))", "button(b.ready.includes(s.me)?'pkUnready':'pkReady',b.ready.includes(s.me)?'✓ 已準備・取消準備':'我已看完規則・準備 PK',b.ready.includes(s.me))");
+rep("if(el)el.disabled=state.battle.ready.includes(state.me);return}","if(el){el.dataset.act=state.battle.ready.includes(state.me)?'pkUnready':'pkReady';el.textContent=state.battle.ready.includes(state.me)?'✓ 已準備・取消準備':'我已看完規則・準備 PK'}else if(screen.querySelector('[data-act=\"pkUnready\"]'))render();return}");
+rep("giftIcon()+ownLive()+(g.scores.length?", "giftIcon()+ownLive()+box('<h3>本組選禮者</h3>'+g.players.map(i=>'<div class=\"row\"><strong>'+name(i)+'</strong><span>'+(i===g.winner?'✓ 取得禮物':'尚未取得・下一輪再選')+'</span></div>').join(''))+(g.scores.length?");
+rep(".join('')):'')+timeBox()+watch();break}",".join('')):'')+watch();break}");
+rep("'第 '+s.round+' 輪完整結果',\x60已配對 \${s.players.length-list.length} / \${s.players.length}\x60)+ownLive()+roster()+timeBox()+watch()", "'第 '+s.round+' 輪完整結果',\x60已配對 \${s.players.length-list.length} / \${s.players.length}。請確認結果，主辦人按繼續才進入下一階段。\x60)+ownLive()+roster()+watch()");
+rep("' 抽到命運卡。其他玩家匿名決定是否願意交換。')+timeBox()+box", "' 抽到命運卡。其他玩家匿名決定是否願意交換；不限時，等待所有符合條件的玩家提交。')+box");
+s=s.replace("+ownLive()+box(matchRows())+timeBox()+watch()", "+ownLive()+box(matchRows())+watch()").replace("</p></div>`+timeBox()+watch();break}","</p></div>`+watch();break}").replace("</p>`)+timeBox()+watch();break}","</p>`)+watch();break}");
+rep("show('<div class=\"liveStage5\">'+html+'</div>',reset)","show('<div class=\"liveStage5\">'+html+'<div id=\"hostControls55\" class=\"hostControls55\"></div></div>',reset)");
+// Avoid unsafe local optimistic selection of forbidden tiles.
+rep("case'choose':localChoice=+v;", "case'choose':if(state.choiceConfirmed||+v===state.me||!state.legal.includes(+v))return setError('這份禮物不能選擇');localChoice=+v;");
+rep("'POST',{action:a,data,game});", "'POST',{action:a,data,game,step:{phase:state.phase,round:state.round,since:state.since,groupIndex:state.groupIndex??null}});");
+// Lobby created before V5.5 may not have a since field; omit the step comparison for that legacy phase.
+rep("step:{phase:state.phase,round:state.round,since:state.since,groupIndex:state.groupIndex??null}", "step:state.since==null?null:{phase:state.phase,round:state.round,since:state.since,groupIndex:state.groupIndex??null}");
+rep("'自由查看禮物，不限時間，也不必全部查看。'", "'自由查看禮物，不限時間，也不必全部查看。選禮時不能選自己的禮物；選到同一份禮物的玩家一起 PK，最高分取得，其他人下一輪再選。'");
+rep("giftName(b.g)+' · '+pkNames[b.mode])+timeBox()", "giftName(b.g)+' · '+pkNames[b.mode])+box('<p>'+pkRules[b.mode]+'</p>')+timeBox()");
+rep("'爭奪目標：'+giftName(b.g))+timeBox()", "'爭奪目標：'+giftName(b.g))+box('<p>'+pkRules[b.mode]+'</p>')+timeBox()");
+rep("s.exchange?name(s.exchange.i)+' 與 '+name(s.exchange.j)+' 交換禮物。':'本次未交換。')+ownLive()+box(matchRows())", "s.exchange?name(s.exchange.i)+' 與 '+name(s.exchange.j)+' 交換禮物。':'本次未交換。')+(s.exchange?box('<h3>交換結果</h3><p>'+name(s.exchange.i)+'：'+giftName(s.exchange.before[0])+' → '+giftName(s.players[s.exchange.i].held)+'</p><p>'+name(s.exchange.j)+'：'+giftName(s.exchange.before[1])+' → '+giftName(s.players[s.exchange.j].held)+'</p>'):'')+ownLive()+box(matchRows())");
+fs.writeFileSync(fp,s);
+}
+{
+const fp=path.join(root,'public/index.html');fs.writeFileSync(fp,fs.readFileSync(fp,'utf8').replaceAll('5.4','5.5'));
+const css=path.join(root,'public/style.css');fs.appendFileSync(css,`\n/* V5.5 */ .myLocked55,.myPending55{margin:9px 0;padding:12px;border-radius:12px;line-height:1.45}.myLocked55{background:#f4dfa8;color:#183b29;border:2px solid #d8b46b}.myLocked55 strong,.myLocked55 b,.myLocked55 small{display:block;color:inherit}.myLocked55 strong{font-size:21px}.myLocked55 b{font-size:22px}.myPending55{background:#214d3a;color:#ffe5ae;border:1px solid #c9ab6c}.hostControls55{margin:16px 0;padding:10px;border:1px dashed #e6c680;border-radius:12px}.hostControls55:empty{display:none}#screen .giftTile:disabled{opacity:.65;animation:none}#screen .giftTile:disabled .giftIcon{animation:none}#screen .giftTile.selected:disabled{opacity:1}#screen .giftTile .selectedLabel5{font-weight:700}\n`);
+}
+console.log('V5.5 explicit confirmation and host-paced exchange installed');
