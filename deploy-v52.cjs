@@ -283,3 +283,57 @@ const css=path.join(root,'public/style.css');fs.appendFileSync(css,`\n/* V5.6 pe
 `);
 }
 console.log('V5.6 animated personal results and explicit destiny voting installed');
+// V5.7: phase and result consistency, visible feedback, sanitized diagnostics.
+{
+ const files={
+ 'server.js':[
+ ["function stage(r,p,t=0,now=Date.now()){r.phase=p;r.since=now;r.end=t?now+t:0;r.rev++}",`const REVIEW_MS=3500;
+const reviewedPhases=new Set(['selectionResults','groupResult','roundResult','tieResult','fateResult','penaltyResult','openedGift']);
+function audit(r,event,extra={}){if(require.main!==module)return;console.log(JSON.stringify({event,room:hash(r.code).slice(0,12),game:r.game??1,round:r.round,phase:r.phase,group:r.groupIndex??null,rev:r.rev,...extra}))}
+function stage(r,p,t=0,now=Date.now()){const from=r.phase;r.phase=p;r.since=now;r.end=t?now+t:0;r.rev++;audit(r,'phase',{from,to:p,pending:pending(r).length})}`],
+ ["b.ids=tied;b.mode=(b.mode+1)%3;b.ready=[];b.tie++;stage(r,'pkReady',0,now);return", "b.ids=tied;b.mode=(b.mode+1)%3;b.ready=[];b.tie++;stage(r,'tieResult',0,now);return"],
+ ["['select','selectionResults','groupResult','roundResult','fateVote'", "['select','selectionResults','groupResult','roundResult','tieResult','fateVote'"],
+ ["case'continueResult':h();phase('selectionResults','groupResult','roundResult','fateResult','penaltyResult','openedGift');if(r.phase==='selectionResults'", "case'continueResult':h();phase('selectionResults','groupResult','roundResult','tieResult','fateResult','penaltyResult','openedGift');check(now>=r.since+REVIEW_MS,'請先讓所有玩家看完本頁結果');if(r.phase==='tieResult')stage(r,'pkReady',0,now);else if(r.phase==='selectionResults'"],
+ ["active=['pkReady','pkCount','memoryShow','pkPlay'].includes(r.phase)","active=['pkReady','pkCount','memoryShow','pkPlay','tieResult'].includes(r.phase)"],
+ ["storage:pool?'postgres':'local',game:r.game??1,code:r.code", "storage:pool?'postgres':'local',reviewUntil:reviewedPhases.has(r.phase)?r.since+REVIEW_MS:0,game:r.game??1,code:r.code"],
+ ["let d=await body(req);limited(r.code+':'+i+':'+(d.action==='arrive'?'arrive':'action')", "let d=await body(req);const now=Date.now();if(tick(r,now))await save();limited(r.code+':'+i+':'+(d.action==='arrive'?'arrive':'action')"],
+ ["action(r,i,d.action,d.data);await save();return send(res,200,view(r,i))", "try{action(r,i,d.action,d.data,now);await save();if(!['tap','precision'].includes(d.action))audit(r,'action',{player:i,action:/^[A-Za-z]{1,30}$/.test(d.action)?d.action:'unknown',ok:true})}catch(e){audit(r,'rejected',{player:i,action:/^[A-Za-z]{1,30}$/.test(d.action)?d.action:'unknown',status:e.status||500});throw e}return send(res,200,view(r,i))"],
+ ["if(a.length===1){e.winner=a[0];", "if(a.length===1){if(e.players.length>1)e.note='其他選擇者因剩餘禮物配對限制無法取得這份禮物，順延到下一輪。';e.winner=a[0];"],
+ ["let tied=scores.filter(x=>x.score===scores[0].score).map(x=>x.i);", "let tied=scores.filter(x=>x.score===scores[0].score).map(x=>x.i);audit(r,'pkScore',{scores,tied:tied.length,attempt:b.tie});"],
+ ["check((d.game??1)===(r.game??1)", "try{check((d.game??1)===(r.game??1)"],
+ ["再操作');try{action(r,i,d.action,d.data,now)", "再操作');action(r,i,d.action,d.data,now)"],
+ ["version:'5.6'", "version:'5.7'"]
+ ],
+ 'public/app.js':[
+ ["key=newKey;viewMode='main';detail=null;", "key=newKey;viewMode=s.phase==='roundReady'?'ready':'main';detail=null;"],
+ ["if(['groupResult','fateVote'].includes(s.phase))", "if(['groupResult','tieResult','fateVote'].includes(s.phase))"],
+ ["let el=$('personalResult56')||$('destinyPanel56');", "let el=$('personalResult56')||$('tieResult57')||$('destinyPanel56');"],
+ ["async function act(a,data={},game=state?.game??1){if(!session||sending||game!==(state?.game??1))return false;sending=true;try{soundReady();let s=await api('/api/room/'+session.code+'/action','POST',{action:a,data,game,step:state.since==null?null:{phase:state.phase,round:state.round,since:state.since,groupIndex:state.groupIndex??null}});offline=false;$('connection').textContent='';acceptState(s);return true}catch(e){setError(e.message);if(a==='choose'){localChoice=null;updateSelection()}return false}finally{sending=false}}",`async function act(a,data={},game=state?.game??1){if(!session||sending||game!==(state?.game??1))return false;const attempt=session,oldKey=key,oldScore=state.battle?.scores?.[state.me]??0;sending=true;setActionFeedback('處理中…');try{soundReady();let s=await api('/api/room/'+attempt.code+'/action','POST',{action:a,data,game,step:state.since==null?null:{phase:state.phase,round:state.round,since:state.since,groupIndex:state.groupIndex??null}});if(session!==attempt)return false;offline=false;$('connection').textContent='';acceptState(s);if(key===oldKey){if(['tap','precision'].includes(a)){let delta=(s.battle?.scores?.[s.me]??oldScore)-oldScore;setActionFeedback(delta>0?'✓ +'+delta+' 分':delta<0?'−'+Math.abs(delta)+' 分':'已計分')}else setActionFeedback('✓ 已確認')}return true}catch(e){if(session!==attempt)return false;setActionFeedback('操作未完成：'+e.message,true);if(a==='choose'){localChoice=null;updateSelection()}return false}finally{sending=false;if(session===attempt)refresh(true)}}
+function setActionFeedback(msg,error=false){let el=$('actionFeedback57');if(el){el.textContent=msg;el.classList.toggle('actionError57',error)}else if(error)setError(msg)}`],
+ ["case'selectionResults':return button('continueResult','主辦人・開始處理本輪配對');", "case'selectionResults':return reviewButton57('確認選擇結果・開始本輪配對');"],
+ ["case'groupResult':return button('continueResult','主辦人・繼續本輪');", "case'groupResult':return reviewButton57(s.groupIndex<current().groups.length?'確認結果・處理下一組':'確認結果・公布本輪總結');case'tieResult':return reviewButton57('確認同分結果・進入加賽準備');"],
+ ["case'roundResult':return button('continueResult',pending().length?'主辦人・前往下一輪準備':'主辦人・進入機會與命運');", "case'roundResult':return reviewButton57(pending().length?'確認本輪總結・前往下一輪準備':'確認全部配對・進入機會與命運');"],
+ ["case'fateResult':case'penaltyResult':return button('continueResult','主辦人・確認結果，繼續');", "case'fateResult':case'penaltyResult':return reviewButton57('確認結果・繼續');"],
+ ["case'openedGift':return button('continueResult',s.opened.length===s.players.length?'主辦人・完成整場遊戲':'主辦人・揭曉下一份禮物');", "case'openedGift':return reviewButton57(s.opened.length===s.players.length?'完成整場遊戲':'揭曉下一份禮物');"],
+ ["function updateHostControls(){", "function reviewButton57(label){let waiting=Date.now()+offset<(state.reviewUntil||0);return '<p class=\"reviewHint57\">'+(waiting?'先讓大家看清楚本頁結果。':'確認大家已看懂結果後，再繼續。')+'</p>'+button('continueResult','主辦人・'+label,false,waiting)}\nfunction updateHostControls(){"],
+ ["function clockUpdate(){if(!state)return;", "function clockUpdate(){if(!state)return;if(state.host&&state.reviewUntil){let btn=$('hostControls55')?.querySelector('[data-act=continueResult]');if(btn?.disabled&&Date.now()+offset>=state.reviewUntil)updateHostControls()}"],
+ ["case'pkReady':html=heading", "case'tieResult':{let g=current().groups[s.groupIndex],last=g.scores.at(-1),inTie=b.ids.includes(s.me),played=last.scores.some(x=>x.i===s.me);html=heading('ROUND '+s.round,'最高分同分・準備加賽',giftName(b.g))+'<section id=\"tieResult57\" class=\"panel\"><h3>'+(inTie?'你進入加賽！':played?'本次搶禮未成功・下一輪再努力':'觀戰・本組將加賽')+'</h3><p>同分者：'+b.ids.map(name).join('、')+'。只有這些玩家進入加賽；尚未配對的其他玩家等待下一輪。</p>'+last.scores.map(v=>'<div class=\"row\"><strong>'+name(v.i)+'</strong><b>'+v.score+' 分'+(b.ids.includes(v.i)?' · 加賽':'')+'</b></div>').join('')+'</section>'+ownLive()+watch();break;}\ncase'pkReady':html=heading"],
+ ["let title=won?'搶奪成功！':'禮物搶奪失敗'", "let title=won?'搶奪成功！':g.winner==null?'本組順延・下輪再選':'禮物搶奪失敗'"],
+ ["+giftIcon()+ownLive()+box('<h3>本組選禮者</h3>'", "+(g.note?box('<h3>配對說明</h3><p>'+E(g.note)+'</p>'):'')+giftIcon()+ownLive()+box('<h3>本組選禮者</h3>'"],
+ ["+ownLive()+roster()+watch();break;", "+ownLive()+(held()==null?box('<h3>你尚未取得禮物</h3><p>下一輪請從剩餘禮物重新選擇；不必重新看全部展覽。</p>'):box('<h3>你已完成配對</h3><p>下一輪只需觀戰，不需要再按準備。</p>'))+roster()+watch();break;"],
+ ["show('<div class=\"liveStage5\">'+html+'<div id=\"hostControls55\"", "show('<div class=\"liveStage5\"><div id=\"actionFeedback57\" role=\"status\" aria-live=\"polite\"></div>'+html+'<div id=\"hostControls55\""],
+ ["let el=screen.querySelector('[data-act=\"pkReady\"]');if(el){el.dataset.act=state.battle.ready.includes(state.me)?'pkUnready':'pkReady';el.textContent=state.battle.ready.includes(state.me)?'✓ 已準備・取消準備':'我已看完規則・準備 PK'}else if(screen.querySelector('[data-act=\"pkUnready\"]'))render();", "let el=screen.querySelector('[data-act=\"pkReady\"],[data-act=\"pkUnready\"]');if(el){let ready=state.battle.ready.includes(state.me);el.dataset.act=ready?'pkUnready':'pkReady';el.textContent=ready?'✓ 已準備・取消準備':'我已看完規則・準備 PK';el.classList.toggle('alt',ready)}"],
+ ["if(!el||el.disabled||sending||animating)return;", "if(!el||el.disabled||animating)return;if(sending){setActionFeedback('正在確認上一個操作，請稍候。');return;}"],
+ ["case'memory':return act(a,{answers});", "case'memory':return act(a,{answers:[...answers]});"],
+ ["if(state.phase==='hunt'&&sec===0)el.textContent='已超時';", "if(state.phase==='hunt'&&sec===0)el.textContent='已超時';if(state.phase==='pkPlay'&&sec===0)el.textContent='結算中…';"],
+ ["ROUND ${state.round} · 第 ${state.round} 輪", "ROUND ${state.phase==='roundReady'?state.round+1:state.round} · 第 ${state.phase==='roundReady'?state.round+1:state.round} 輪"],
+ ["+(g.scores.length?box(g.scores.at(-1).scores.map(v=>`<div class=\"row\"><strong>${name(v.i)}</strong><b>${v.score} 分</b></div>`).join('')):'')", "+(g.scores.length?g.scores.map((attempt,j)=>box('<h3>'+(j?'加賽 '+j:'正式 PK')+'</h3>'+attempt.scores.map(v=>'<div class=\"row\"><strong>'+name(v.i)+'</strong><b>'+v.score+' 分</b></div>').join(''))).join(''):'')"],
+ ["+ownLive()+box(readyContent())+watch();break", "+ownLive()+'<div id=\"spectatorReady57\" class=\"panel\">'+readyContent()+'</div>'+watch();break"],
+ ["else if(held()!=null)render();return", "else if($('spectatorReady57'))$('spectatorReady57').innerHTML=readyContent();return"]
+ ],
+ 'public/index.html':[["V5.6","V5.7"],["V5.6","V5.7"],["/app.js?v=5.6","/app.js?v=5.7"]]
+ };
+ for(const [file,patches] of Object.entries(files)){const fp=path.join(root,file);let src=fs.readFileSync(fp,'utf8');for(const [before,after] of patches){if(!src.includes(before))throw Error('V5.7 patch target missing: '+file+' '+before.slice(0,90));src=src.replace(before,after)}fs.writeFileSync(fp,src)}
+ fs.appendFileSync(path.join(root,'public/style.css'),'\n/* V5.7 */ #actionFeedback57:empty{display:none}#actionFeedback57{padding:8px 12px;margin:8px 0;color:#e0edce;font-size:15px;background:#244938;border-radius:9px}#actionFeedback57.actionError57{color:#ffd3d3;background:#623741}.reviewHint57{font-size:14px!important;margin:4px 0 9px;color:#ffe0a1}.hostControls55{position:sticky;bottom:0;z-index:4;background:#183a2b;box-shadow:0 -4px 14px #0004}#tieResult57{border:1px solid #edcc8b}#screen .deck5 button:not(.cardReveal5){animation:none;transform:none}\n');
+ console.log('V5.7 review pacing, tie result, action feedback and diagnostics installed');
+}
