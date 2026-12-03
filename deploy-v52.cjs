@@ -232,3 +232,54 @@ const fp=path.join(root,'public/index.html');fs.writeFileSync(fp,fs.readFileSync
 const css=path.join(root,'public/style.css');fs.appendFileSync(css,`\n/* V5.5 */ .myLocked55,.myPending55{margin:9px 0;padding:12px;border-radius:12px;line-height:1.45}.myLocked55{background:#f4dfa8;color:#183b29;border:2px solid #d8b46b}.myLocked55 strong,.myLocked55 b,.myLocked55 small{display:block;color:inherit}.myLocked55 strong{font-size:21px}.myLocked55 b{font-size:22px}.myPending55{background:#214d3a;color:#ffe5ae;border:1px solid #c9ab6c}.hostControls55{margin:16px 0;padding:10px;border:1px dashed #e6c680;border-radius:12px}.hostControls55:empty{display:none}#screen .giftTile:disabled{opacity:.65;animation:none}#screen .giftTile:disabled .giftIcon{animation:none}#screen .giftTile.selected:disabled{opacity:1}#screen .giftTile .selectedLabel5{font-weight:700}\n`);
 }
 console.log('V5.5 explicit confirmation and host-paced exchange installed');
+// V5.6 personal PK results and explicit destiny participation.
+{
+const fp=path.join(root,'server.js');let s=fs.readFileSync(fp,'utf8');const rep=(a,b)=>{if(!s.includes(a))throw Error('V5.6 server missing '+a.slice(0,100));s=s.replace(a,b)};
+rep("case'vote':phase('fateVote');check(i!==r.last&&canSwap(r,r.last,i),'不符合交換條件');check(!(i in r.votes),'已投票');r.votes[i]=!!d.yes;if(ids(r).filter(j=>canSwap(r,r.last,j)).every(j=>j in r.votes)){let a=Object.keys(r.votes).map(Number).filter(i=>r.votes[i]);fateDone(r,a.length?pick(a):null,now)}break;", "case'vote':phase('fateVote');check(i!==r.last,'抽卡者不能投票');check(typeof d.yes==='boolean','請確認交換意願');check(!d.yes||canSwap(r,r.last,i),'交換會讓玩家拿回自己的禮物');check(!(i in r.votes),'已投票');r.votes[i]=d.yes;if(ids(r).filter(j=>j!==r.last).every(j=>j in r.votes)){let a=Object.keys(r.votes).map(Number).filter(i=>r.votes[i]&&canSwap(r,r.last,i));fateDone(r,a.length?pick(a):null,now)}break;");
+rep("voted:i in (r.votes||{}),voteCount:Object.keys(r.votes||{}).length,", "voted:i in (r.votes||{}),myVote:r.votes?.[i]??null,voteCount:Object.keys(r.votes||{}).length,voteTotal:r.last==null?0:r.players.length-1,");
+rep("version:'5.5'","version:'5.6'");fs.writeFileSync(fp,s);
+}
+{
+const fp=path.join(root,'public/app.js');let s=fs.readFileSync(fp,'utf8');const rep=(a,b)=>{if(!s.includes(a))throw Error('V5.6 client missing '+a.slice(0,100));s=s.replace(a,b)};
+const helpers=`function resultCard56(g){
+ if(!g||!g.players.includes(state.me))return '';
+ let won=g.winner===state.me,played=g.scores?.length>0,score=g.scores?.slice().reverse().flatMap(x=>x.scores).find(x=>x.i===state.me)?.score;
+ let title=won?'搶奪成功！':'禮物搶奪失敗',label=won?(played?'VICTORY':'GIFT ACQUIRED'):(played?'DEFEAT':'TRY AGAIN');
+ let desc=won?'你成功取得了 '+giftName(g.g)+'！':'這次沒有搶到 '+giftName(g.g)+'。再接再厲，下一輪再努力！';
+ let next=won?'你的配對已鎖定，接下來請觀戰，不用再次搶禮。':g.winner==null?'本組順延，請等待下一輪選禮。':name(g.winner)+' 成功取得這份禮物，你仍可參加下一輪。';
+ let particles=won?'<div class="confetti56" aria-hidden="true">'+Array.from({length:18},(_,i)=>'<i style="--x:'+(i*37%100)+'%;--d:'+(i%6)*.11+'s;--r:'+(i*43%360)+'deg;--c:'+['#ffe3a0','#f3c359','#e96970','#89d9a6'][i%4]+'"></i>').join('')+'</div>':'';
+ return '<section id="personalResult56" class="result56 '+(won?'victory56':'defeat56')+'" role="status">'+particles+'<div class="resultIcon56" aria-hidden="true">'+(won?'🏆':'💔')+'</div><div class="resultTag56">'+label+'</div><h2>'+title+'</h2><p class="resultGift56">'+desc+'</p>'+(played&&score!=null?'<div class="resultScore56">你的分數 '+score+' 分</div>':'')+'<p>'+next+'</p><small>結果會保留，直到主辦人繼續。</small></section>';
+}
+function destiny56(){
+ let s=state,owner=s.last,mine=held(),theirs=s.players[owner].held,eligible=s.swapOptions.includes(s.me),total=s.voteTotal??s.players.length-1;
+ let html=heading('DESTINY','命運卡｜匿名交換投票',name(owner)+' 抽到命運卡。每位其他玩家都要確認交換意願，不限時。');
+ if(s.me===owner){html+=box('<h3>你是命運卡持有人</h3><p>目前持有：'+giftName(theirs)+'</p><p>其他玩家正在匿名決定是否願意跟你交換，你不用投票。</p>');}
+ else {let reason=mine===owner?name(owner)+' 交換後會拿回自己的禮物。':theirs===s.me?'你交換後會拿回自己的禮物。':'這次不符合交換條件。';
+ html+='<section id="destinyPanel56" class="destinyPanel56"><div class="resultTag56">YOUR DECISION</div><h2>是否願意與 '+name(owner)+' 交換？</h2><div class="swapPair56"><div><small>你現在持有</small><strong>'+giftName(mine)+'</strong></div><div class="swapArrow56" aria-hidden="true">⇄</div><div><small>'+name(owner)+' 現在持有</small><strong>'+giftName(theirs)+'</strong></div></div>'+(eligible?'<p>若你被抽中，你將取得 <b>'+giftName(theirs)+'</b>；'+name(owner)+' 將取得 <b>'+giftName(mine)+'</b>。</p>':'<p class="swapBlocked56">此交換無法成立：'+reason+' 遊戲禁止拿回自己的禮物，請確認保留目前禮物。</p>')+(s.voted?'<div class="voteDone56">✓ 已提交你的選擇'+(s.myVote===true?'：願意交換':s.myVote===false?'：保留目前禮物':'')+'<p>等待其他玩家完成匿名投票。</p></div>':button('vote','願意與 '+name(owner)+' 交換',false,!eligible,'yes')+button('vote','不交換・保留目前禮物',true,false,'no'))+'<small>你的個人選擇不會向其他玩家公開。</small></section>';
+ }
+ return html+'<div class="panel" id="votes">已提交 '+s.voteCount+' / '+total+' 位玩家</div><p>只有合法且願意交換的玩家會被抽選；多人願意則隨機抽一位，沒人願意就維持原樣。</p>';
+}
+`;
+rep('function render(reset=false){',helpers+'function render(reset=false){');
+rep("html=heading('ROUND '+s.round,g.winner==null?'本組順延':'配對成功',", "html=resultCard56(g)+heading('ROUND '+s.round,g.winner==null?'本組順延':'本組配對結果',");
+let a=s.indexOf("case'fateVote':html=heading('DESTINY'");let b=s.indexOf("case'fateResult':",a);if(a<0||b<0)throw Error('V5.6 fate render not found');s=s.slice(0,a)+"case'fateVote':html=destiny56();break;\n"+s.slice(b);
+rep("case'fateVote':return s.swapOptions.length===0?button('finishEmptyVote','主辦人・無可交換對象，繼續'):'';", "case'fateVote':return '';" );
+rep('已提交 ${state.voteCount} / ${state.swapOptions.length} 位符合條件的玩家','已提交 ${state.voteCount} / ${state.voteTotal??state.players.length-1} 位玩家');
+rep("else if(['groupResult','fateResult','openedGift','end'].includes(s.phase))cue('win');", "else if(s.phase==='groupResult'){let g=s.history.at(-1)?.groups[s.groupIndex-1];cue(g?.players.includes(s.me)?g.winner===s.me?'win':'bad':'show')}else if(['fateResult','openedGift','end'].includes(s.phase))cue('win');");
+rep("render(true)}else patch(old);nav();clockUpdate()}", "render(true);if(['groupResult','fateVote'].includes(s.phase)){let el=$('personalResult56')||$('destinyPanel56');if(el)requestAnimationFrame(()=>{if(el.isConnected&&state===s)el.scrollIntoView({block:'start',behavior:'auto'})})}}else patch(old);nav();clockUpdate()}");
+fs.writeFileSync(fp,s);
+}
+{
+const fp=path.join(root,'public/index.html');fs.writeFileSync(fp,fs.readFileSync(fp,'utf8').replaceAll('V5.5','V5.6').replace('/app.js?v=5.5','/app.js?v=5.6'));
+const css=path.join(root,'public/style.css');fs.appendFileSync(css,`\n/* V5.6 personal results */
+#screen .result56,#screen .destinyPanel56{position:relative;isolation:isolate;overflow:hidden;padding:24px 16px;border-radius:22px;margin:12px 0 20px;scroll-margin-top:12px;line-height:1.5;overflow-wrap:anywhere;text-align:center;border:2px solid;box-shadow:0 10px 35px #0004}
+#screen .victory56{background:radial-gradient(ellipse at 50% 5%,#38794b,#153c29 70%);border-color:#ffe3a0;color:#fff3ca;animation:resultPop56 .65s cubic-bezier(.17,.89,.32,1.25) both}
+#screen .defeat56{background:radial-gradient(ellipse at 50% 10%,#753846,#36282e 75%);border-color:#d89a9e;color:#ffe1e1;animation:resultLose56 .65s ease-out both}
+#screen .result56 h2{font-size:36px;color:inherit;margin:4px 0 14px;line-height:1.2}#screen .result56 p{color:inherit}#screen .resultTag56{font-size:13px;letter-spacing:.24em;font-weight:900;color:inherit}#screen .resultIcon56{font-size:72px;line-height:1.2;margin:6px 0 10px;animation:resultPop56 .85s both}#screen .defeat56 .resultIcon56{animation:resultLose56 .85s both}#screen .resultGift56{font-size:23px;font-weight:800}#screen .resultScore56{font-size:22px;font-weight:900;border:1px solid currentColor;border-radius:12px;padding:9px;margin:14px 0}#screen .result56 small{color:inherit;opacity:.9}
+#screen .confetti56{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:-1}#screen .confetti56 i{position:absolute;left:var(--x);top:-18px;background:var(--c);width:8px;height:15px;border-radius:2px;animation:confettiFall56 1.9s var(--d) ease-out both;transform:rotate(var(--r))}
+#screen .destinyPanel56{background:linear-gradient(145deg,#31494b,#18382d);border-color:#e3c47d;color:#ffeac0;animation:resultPop56 .5s ease-out both}#screen .destinyPanel56 h2{color:#ffeac0;font-size:25px}#screen .swapPair56{display:grid;grid-template-columns:minmax(0,1fr) 30px minmax(0,1fr);gap:6px;align-items:center;margin:12px 0}#screen .swapPair56>div:not(.swapArrow56){border:1px solid #e3c47d88;border-radius:12px;background:#ffffff0d;padding:10px 7px}#screen .swapPair56 small,#screen .swapPair56 strong{display:block;color:inherit}#screen .swapArrow56{font-size:28px;color:#f4d68d}#screen .swapBlocked56{padding:12px;border:1px solid #e6a4a6;border-radius:10px;color:#ffe1e1;background:#6c303d}#screen .voteDone56{background:#284e37;border:1px solid #98cea1;border-radius:10px;padding:12px;color:#d8f4dc}#screen .destinyPanel56 button:disabled{opacity:.5;cursor:not-allowed}
+@keyframes resultPop56{from{opacity:0;transform:scale(.78) translateY(12px)}to{opacity:1;transform:scale(1) translateY(0)}}@keyframes resultLose56{0%{opacity:0;transform:translateY(-10px)}25%{opacity:1;transform:translateX(-5px)}50%{transform:translateX(5px)}75%{transform:translateX(-3px)}100%{transform:translateX(0)}}@keyframes confettiFall56{0%{opacity:0;transform:translateY(-20px) rotate(var(--r))}12%{opacity:1}100%{opacity:0;transform:translateY(420px) rotate(calc(var(--r) + 240deg))}}
+@media(prefers-reduced-motion:reduce){#screen .result56,#screen .resultIcon56,#screen .confetti56 i,#screen .destinyPanel56{animation:none!important}#screen .confetti56{display:none}}
+`);
+}
+console.log('V5.6 animated personal results and explicit destiny voting installed');
