@@ -337,3 +337,113 @@ function setActionFeedback(msg,error=false){let el=$('actionFeedback57');if(el){
  fs.appendFileSync(path.join(root,'public/style.css'),'\n/* V5.7 */ #actionFeedback57:empty{display:none}#actionFeedback57{padding:8px 12px;margin:8px 0;color:#e0edce;font-size:15px;background:#244938;border-radius:9px}#actionFeedback57.actionError57{color:#ffd3d3;background:#623741}.reviewHint57{font-size:14px!important;margin:4px 0 9px;color:#ffe0a1}.hostControls55{position:sticky;bottom:0;z-index:4;background:#183a2b;box-shadow:0 -4px 14px #0004}#tieResult57{border:1px solid #edcc8b}#screen .deck5 button:not(.cardReveal5){animation:none;transform:none}\n');
  console.log('V5.7 review pacing, tie result, action feedback and diagnostics installed');
 }
+// V5.8: consolidate host controls and explicit round announcement.
+{
+ const files={
+ "server.js": [
+  [
+   "function nextGroup(r,now){if(r.groupIndex>=r.current.groups.length){check(r.roundWinners.length>0,'本輪未產生有效配對，請主辦人重新開局');r.current.complete=true;if(!pending(r).length)r.last=pick(r.roundWinners);stage(r,'roundResult',0,now);return}let e=r.current.groups[r.groupIndex],a=e.players.filter(i=>legal(r,i,e.g));if(!a.length){e.note='為避免有人拿回自己的禮物，本組順延';r.groupIndex++;stage(r,'groupResult',0,now);return}if(a.length===1){if(e.players.length>1)e.note='其他選擇者因剩餘禮物配對限制無法取得這份禮物，順延到下一輪。';e.winner=a[0];award(r,a[0],e.g);r.groupIndex++;stage(r,'groupResult',0,now);return}r.battle={g:e.g,ids:a,mode:(r.round-1)%3,ready:[],scores:{},boards:{},done:[],tie:0};stage(r,'pkReady',0,now)}",
+   "function nextGroup(r,now,afterPK=false){\n while(r.groupIndex<r.current.groups.length){\n  let e=r.current.groups[r.groupIndex],a=e.players.filter(i=>legal(r,i,e.g));\n  if(!a.length){e.note='為避免有人拿回自己的禮物，本組順延至下一輪。';r.groupIndex++;continue}\n  if(a.length===1){if(e.players.length>1)e.note='其他選擇者因剩餘禮物配對限制順延至下一輪。';e.winner=a[0];award(r,a[0],e.g);r.groupIndex++;continue}\n  if(afterPK){stage(r,'groupResult',0,now);return}\n  r.battle={g:e.g,ids:a,mode:(r.round-1)%3,ready:[],scores:{},boards:{},done:[],tie:0};stage(r,'pkReady',0,now);return;\n }\n check(r.roundWinners.length>0,'本輪未產生有效配對，請主辦人重新開局');r.current.complete=true;if(!pending(r).length)r.last=pick(r.roundWinners);stage(r,'roundResult',0,now);\n}"
+  ],
+  [
+   "r.groupIndex=0;stage(r,'selectionResults',0,now)",
+   "r.groupIndex=0;delete r.lastGroup58;nextGroup(r,now)"
+  ],
+  [
+   "e.winner=i;r.groupIndex++;stage(r,'groupResult',0,now)",
+   "e.winner=i;r.lastGroup58=r.groupIndex;r.groupIndex++;nextGroup(r,now,true)"
+  ],
+  [
+   "p.ready=!!d.ready;break;case'roundStart'",
+   "p.ready=!!d.ready;if(r.phase==='roundReady'&&pending(r).every(j=>r.players[j].ready))startRound(r,now);break;case'roundStart'"
+  ],
+  [
+   "(r.confirmed??={})[i]=true;break;case'unconfirmChoice'",
+   "(r.confirmed??={})[i]=true;if(pending(r).every(j=>r.confirmed[j]&&legal(r,j,r.choices[j])))groups(r,now);break;case'unconfirmChoice'"
+  ],
+  [
+   "if(!b.ready.includes(i))b.ready.push(i);break;case'pkUnready'",
+   "if(!b.ready.includes(i))b.ready.push(i);if(b.ids.every(j=>b.ready.includes(j)))stage(r,'pkCount',DUR.pkcount,now);break;case'pkUnready'"
+  ],
+  [
+   "groupIndex:r.groupIndex,roundWinners:r.roundWinners",
+   "groupIndex:r.groupIndex,lastGroup58:r.lastGroup58,roundWinners:r.roundWinners"
+  ],
+  [
+   "version:'5.7'",
+   "version:'5.8'"
+  ],
+  [
+   "name:p.name,drawn:p.task!=null,arrived:p.arrived!=null,registered:!!p.gift",
+   "name:p.name,drawn:p.task!=null,arrived:p.arrived!=null,late:!!p.late,registered:!!p.gift"
+  ]
+ ],
+ "public/app.js": [
+  [
+   "function hostControls(){if(!state?.host)return '';let s=state,b=s.battle,done=nready()===pending().length;switch(s.phase){case'exhibit':case'roundReady':return button('roundStart',s.round?'主辦人・開始下一輪選禮':'主辦人・開始第一輪選禮',false,!done);case'select':return button('revealChoices','主辦人・公布本輪選擇',false,s.confirmedCount!==pending().length);case'selectionResults':return reviewButton57('確認選擇結果・開始本輪配對');case'pkReady':return button('pkStart','主辦人・開始 PK（5 秒預備）',false,!b.ids.every(i=>b.ready.includes(i)));case'groupResult':return reviewButton57(s.groupIndex<current().groups.length?'確認結果・處理下一組':'確認結果・公布本輪總結');case'tieResult':return reviewButton57('確認同分結果・進入加賽準備');case'roundResult':return reviewButton57(pending().length?'確認本輪總結・前往下一輪準備':'確認全部配對・進入機會與命運');case'fateVote':return '';case'fateResult':case'penaltyResult':return reviewButton57('確認結果・繼續');case'openedGift':return reviewButton57(s.opened.length===s.players.length?'完成整場遊戲':'揭曉下一份禮物');default:return ''}}",
+   "function hostControls(){if(!state?.host)return '';let s=state,done=nready()===pending().length;switch(s.phase){case'exhibit':return button('roundStart','開始第一輪選禮',false,!done);case'roundReady':case'select':case'pkReady':return '';case'selectionResults':return reviewButton57('開始本輪配對');case'groupResult':{let next=current()?.groups[s.groupIndex];return reviewButton57(next?'下一場 PK：'+giftName(next.g):'公布本輪完整名單')}case'tieResult':return reviewButton57('進入同分加賽準備');case'roundResult':return reviewButton57(pending().length?'第 '+(s.round+1)+' 輪・前往準備（'+pending().length+' 人）':'全員配對完成・進入機會與命運');case'fateVote':return '';case'fateResult':return reviewButton57('結束命運卡・進入懲罰或拆禮物');case'penaltyResult':{let left=s.players.filter((p,i)=>p.late&&!s.records.some(r=>r.i===i));return reviewButton57(left.length?'下一位玩家抽懲罰卡':'開始拆禮物')}case'openedGift':return reviewButton57(s.opened.length===s.players.length?'完成整場遊戲':'下一位拆禮物：'+name(s.openOrder[s.opened.length]));default:return ''}}"
+  ],
+  [
+   "function reviewButton57(label){let waiting=Date.now()+offset<(state.reviewUntil||0);return '<p class=\"reviewHint57\">'+(waiting?'先讓大家看清楚本頁結果。':'確認大家已看懂結果後，再繼續。')+'</p>'+button('continueResult','主辦人・'+label,false,waiting)}",
+   "function reviewButton57(label){let waiting=Date.now()+offset<(state.reviewUntil||0);return '<p class=\"reviewHint57\">'+(waiting?'先讓大家看清楚結果。':'下一步')+'</p>'+button('continueResult',label,false,waiting)}"
+  ],
+  [
+   "function readyButtons(){let done=nready()===pending().length;return held()!=null?watch():button('readyToggle',own().ready?'取消準備':'我已準備好',own().ready)+button('backExhibit','返回查看禮物',true)+'<p>全員確認準備後，由主辦人開始；本頁不會倒數。</p>'}",
+   "function readyButtons(){return held()!=null?watch():button('readyToggle',own().ready?'取消準備':'我已準備好',own().ready)+button('backExhibit','返回查看禮物',true)+'<p>'+(state.phase==='roundReady'?'所有尚未配對者準備完成後，自動開始下一輪選禮。':'全員準備後，由主辦人開始第一輪。')+' 本頁不限時。</p>'}"
+  ],
+  [
+   "所有尚未配對者準備後，由主辦人開始。",
+   "請依照畫面確認準備；第一輪由主辦人開始，後續輪次全員準備後自動開始。"
+  ],
+  [
+   "等待其他玩家確認及主辦人公布。不會自動倒數。",
+   "所有人確認後，自動公布選禮並開始配對。不會自動倒數。"
+  ],
+  [
+   "不限時閱讀規則，所有人確認後由主辦人開始。",
+   "不限時閱讀規則，所有參賽者確認準備後，自動開始5秒預備倒數。"
+  ],
+  [
+   "+(participating?button(b.ready.includes(s.me)?'pkUnready':'pkReady',b.ready.includes(s.me)?'✓ 已準備・取消準備':'我已看完規則・準備 PK',b.ready.includes(s.me)):watch());break;",
+   "+(participating?button(b.ready.includes(s.me)?'pkUnready':'pkReady',b.ready.includes(s.me)?'✓ 已準備・取消準備':'我已看完規則・準備 PK',b.ready.includes(s.me)):watch())+roundChoices58();break;"
+  ],
+  [
+   "let g=current().groups[s.groupIndex-1];html=resultCard56(g)",
+   "let g=current().groups[s.lastGroup58??(s.groupIndex-1)];html=resultCard56(g)"
+  ],
+  [
+   "s.history.at(-1)?.groups[s.groupIndex-1]",
+   "s.history.at(-1)?.groups[s.lastGroup58??(s.groupIndex-1)]"
+  ],
+  [
+   "else if(['fateResult','openedGift','end'].includes(s.phase))cue('win');",
+   "else if(s.phase==='roundResult'){let g=s.history.at(-1)?.groups.find(g=>g.players.includes(s.me));if(g)cue(g.winner===s.me?'win':g.scores.length?'bad':'show')}else if(['fateResult','openedGift','end'].includes(s.phase))cue('win');"
+  ],
+  [
+   "case'roundResult':html=heading('ROUND '+s.round,'第 '+s.round+' 輪完整結果',`已配對 ${s.players.length-list.length} / ${s.players.length}。請確認結果，主辦人按繼續才進入下一階段。`)+ownLive()+(held()==null?box('<h3>你尚未取得禮物</h3><p>下一輪請從剩餘禮物重新選擇；不必重新看全部展覽。</p>'):box('<h3>你已完成配對</h3><p>下一輪只需觀戰，不需要再按準備。</p>'))+roster()+watch();break;",
+   "case'roundResult':html=roundSummary58()+resultCard56(current()?.groups.find(g=>g.players.includes(s.me)))+roundChoices58();break;"
+  ],
+  [
+   "function render(reset=false){",
+   "function roundChoices58(){let cur=current();if(!cur)return '';return '<details class=\"panel choices58\"><summary>查看本輪所有人的選禮及結果</summary>'+groupRows(cur)+'</details>'}\nfunction roundSummary58(){let s=state,cur=current(),winners=cur.groups.filter(g=>g.winner!=null),left=pending(),prev=s.players.map((p,i)=>i).filter(i=>s.players[i].held!=null&&!winners.some(g=>g.winner===i));return '<section id=\"roundSummary58\" class=\"roundSummary58\"><div class=\"chapter\">ROUND '+s.round+' · 結算公告</div><h2>第 '+s.round+' 輪結束！</h2><p class=\"summaryCount58\">全場已配對 '+(s.players.length-left.length)+' / '+s.players.length+' 人</p><section class=\"roundWon58\"><h3>本輪成功取得禮物｜'+winners.length+' 人</h3>'+winners.map(g=>'<div class=\"roundPair58\"><strong>'+name(g.winner)+(g.winner===s.me?'（你）':'')+'</strong><span>成功取得</span><b>'+giftName(g.g)+'</b></div>').join('')+'</section><section class=\"roundPending58\"><h3>'+(left.length?'尚未取得禮物｜'+left.length+' 人':'全員已完成配對')+'</h3>'+(left.length?'<div class=\"pendingNames58\">'+left.map(i=>'<strong>'+name(i)+(i===s.me?'（你）':'')+'</strong>').join('')+'</div><p>以上玩家進入第 '+(s.round+1)+' 輪，重新選禮。</p>':'<p>不用再搶禮，接下來是機會與命運卡。</p>')+'</section>'+(prev.length?'<section class=\"roundEarlier58\"><h3>先前輪次已配對・繼續觀戰</h3>'+prev.map(i=>'<p>'+name(i)+' → '+giftName(s.players[i].held)+'</p>').join('')+'</section>':'')+'<div class=\"roundMy58\">'+(held()==null?'你尚未取得禮物，下一輪請繼續選禮。':'你已取得 '+giftName(held())+'，不用再搶禮。')+'</div></section>'}\nfunction render(reset=false){"
+  ],
+  [
+   "el.hidden=!state.round||['reveal','openedGift','end'].includes(state.phase)",
+   "el.hidden=!state.round||['roundResult','reveal','openedGift','end'].includes(state.phase)"
+  ],
+  [
+   "else setActionFeedback('✓ 已確認')",
+   "else setActionFeedback(a==='confirmChoice'?'✓ 選禮已確認':a==='ready'||a==='pkReady'?'✓ 準備狀態已更新':'✓ 操作成功')"
+  ]
+ ],
+ "public/index.html": [
+  [
+   "<!doctype html><html lang=\"zh-Hant\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><title>聖誕禮物大亂鬥 V5.7</title><link rel=\"stylesheet\" href=\"/style.css\"><script defer src=\"/app.js?v=5.7\"></script></head><body><main><div class=\"garland\" aria-hidden=\"true\"><i style=\"--i:0\"></i><i style=\"--i:1\"></i><i style=\"--i:2\"></i><i style=\"--i:3\"></i><i style=\"--i:4\"></i><i style=\"--i:5\"></i><i style=\"--i:6\"></i><i style=\"--i:7\"></i><i style=\"--i:8\"></i><i style=\"--i:9\"></i><i style=\"--i:10\"></i><i style=\"--i:11\"></i><i style=\"--i:12\"></i><i style=\"--i:13\"></i></div><div class=\"topline\"><div class=\"tag\">2026 · SIXTH EDITION · V5.7 LIVE</div><button class=\"alt\" id=\"sound\" aria-pressed=\"true\">音樂・音效 ON</button></div><h1>聖誕禮物大亂鬥</h1><div id=\"penaltyNav\" hidden><div style=\"display:flex;gap:8px\"><button class=\"alt\" id=\"mine\">我的懲罰卡</button><button class=\"alt\" id=\"all\">全場懲罰卡</button></div></div><details class=\"musicSettings\"><summary>音樂設定・真人演唱</summary><p id=\"musicState\" role=\"status\">按下開啟遊戲後，播放真人合唱聖誕歌曲。</p><button class=\"alt\" type=\"button\" id=\"retryMusic\">播放／重試人聲歌曲</button><label for=\"musicFile\">或選擇你有權使用的 MP3／M4A</label><input type=\"file\" id=\"musicFile\" accept=\"audio/*\"><small>自選檔僅在本機播放，不上傳；關卡切換不重播。網路歌曲若載入失敗，保留遊戲音效，不播放合成旋律。</small><p><a href=\"https://commons.wikimedia.org/wiki/File:Joy_To_The_World.ogg\" target=\"_blank\" rel=\"noopener\" style=\"color:#ffe0a0\">Joy to the World</a> · <a href=\"https://commons.wikimedia.org/wiki/File:Silent_Night_(choral).ogg\" target=\"_blank\" rel=\"noopener\" style=\"color:#ffe0a0\">Silent Night</a> — U.S. Army Chorus，2010（來源標示美國公共領域）。</p></details><audio id=\"bgTrack\" preload=\"none\" playsinline></audio><button class=\"alt\" id=\"historyNav\" hidden style=\"font-size:16px\">歷輪結果</button><div id=\"roundHud46\" hidden></div><div id=\"connection\" role=\"status\"></div><div id=\"roomInfo\"></div><div id=\"screen\"></div><dialog id=\"records\" style=\"width:min(92vw,440px);max-height:85vh;overflow:auto;background:#20343d;color:white;border:1px solid #e9cb87;border-radius:16px;padding:20px\"><div id=\"recordBody\"></div><button id=\"closeRecords\">返回遊戲</button></dialog><div class=\"winterFooter\">✦ MERRY CHRISTMAS · 2026 ✦</div></main></body></html>",
+   "<!doctype html><html lang=\"zh-Hant\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><title>聖誕禮物大亂鬥 V5.8</title><link rel=\"stylesheet\" href=\"/style.css\"><script defer src=\"/app.js?v=5.8\"></script></head><body><main><div class=\"garland\" aria-hidden=\"true\"><i style=\"--i:0\"></i><i style=\"--i:1\"></i><i style=\"--i:2\"></i><i style=\"--i:3\"></i><i style=\"--i:4\"></i><i style=\"--i:5\"></i><i style=\"--i:6\"></i><i style=\"--i:7\"></i><i style=\"--i:8\"></i><i style=\"--i:9\"></i><i style=\"--i:10\"></i><i style=\"--i:11\"></i><i style=\"--i:12\"></i><i style=\"--i:13\"></i></div><div class=\"topline\"><div class=\"tag\">2026 · SIXTH EDITION · V5.8 LIVE</div><button class=\"alt\" id=\"sound\" aria-pressed=\"true\">音樂・音效 ON</button></div><h1>聖誕禮物大亂鬥</h1><div id=\"penaltyNav\" hidden><div style=\"display:flex;gap:8px\"><button class=\"alt\" id=\"mine\">我的懲罰卡</button><button class=\"alt\" id=\"all\">全場懲罰卡</button></div></div><details class=\"musicSettings\"><summary>音樂設定・真人演唱</summary><p id=\"musicState\" role=\"status\">按下開啟遊戲後，播放真人合唱聖誕歌曲。</p><button class=\"alt\" type=\"button\" id=\"retryMusic\">播放／重試人聲歌曲</button><label for=\"musicFile\">或選擇你有權使用的 MP3／M4A</label><input type=\"file\" id=\"musicFile\" accept=\"audio/*\"><small>自選檔僅在本機播放，不上傳；關卡切換不重播。網路歌曲若載入失敗，保留遊戲音效，不播放合成旋律。</small><p><a href=\"https://commons.wikimedia.org/wiki/File:Joy_To_The_World.ogg\" target=\"_blank\" rel=\"noopener\" style=\"color:#ffe0a0\">Joy to the World</a> · <a href=\"https://commons.wikimedia.org/wiki/File:Silent_Night_(choral).ogg\" target=\"_blank\" rel=\"noopener\" style=\"color:#ffe0a0\">Silent Night</a> — U.S. Army Chorus，2010（來源標示美國公共領域）。</p></details><audio id=\"bgTrack\" preload=\"none\" playsinline></audio><button class=\"alt\" id=\"historyNav\" hidden style=\"font-size:16px\">歷輪結果</button><div id=\"roundHud46\" hidden></div><div id=\"connection\" role=\"status\"></div><div id=\"roomInfo\"></div><div id=\"screen\"></div><dialog id=\"records\" style=\"width:min(92vw,440px);max-height:85vh;overflow:auto;background:#20343d;color:white;border:1px solid #e9cb87;border-radius:16px;padding:20px\"><div id=\"recordBody\"></div><button id=\"closeRecords\">返回遊戲</button></dialog><div class=\"winterFooter\">✦ MERRY CHRISTMAS · 2026 ✦</div></main></body></html>"
+  ]
+ ]
+};
+ for(const [file,items] of Object.entries(files)){const fp=path.join(root,file);let src=fs.readFileSync(fp,'utf8');for(const [before,after] of items){if(!src.includes(before))throw Error('V5.8 patch target missing: '+file+' '+before.slice(0,80));src=src.replace(before,after)}fs.writeFileSync(fp,src)}
+ fs.appendFileSync(path.join(root,'public/style.css'),"\n/* V5.8 round announcement */ .roundSummary58{display:grid;gap:14px}.roundSummary58 h2{font-size:clamp(29px,7vw,40px);margin:0;color:#ffe6aa;text-align:center}.roundSummary58 .chapter{text-align:center}.summaryCount58{text-align:center;font-size:20px!important;font-weight:800;margin:0}.roundSummary58 section{border-radius:16px;padding:16px;overflow-wrap:anywhere}.roundSummary58 h3{font-size:22px!important;margin:0 0 12px;line-height:1.35}.roundWon58{background:#f4e0ad;color:#173927;border:2px solid #ffebb9}.roundWon58 h3,.roundWon58 b,.roundWon58 strong{color:#173927}.roundPair58{display:grid;gap:4px;padding:13px 0;text-align:center;border-top:1px solid #17392735}.roundPair58 strong{font-size:clamp(25px,6vw,32px);line-height:1.2}.roundPair58 span{font-size:16px;font-weight:600}.roundPair58 b{font-size:clamp(23px,5.5vw,30px);line-height:1.3}.roundPending58{background:#482e31;border:2px solid #dca8aa;color:#fff1ea}.roundPending58 h3,.roundPending58 p{color:#fff1ea}.pendingNames58{display:flex;flex-wrap:wrap;gap:8px}.pendingNames58 strong{font-size:24px;background:#693f43;padding:7px 12px;border-radius:8px;line-height:1.2}.roundPending58 p{font-size:19px!important;margin-bottom:0}.roundEarlier58{background:#203d32;color:#d7e8d8}.roundEarlier58 p{font-size:18px!important;margin:6px 0}.roundMy58{padding:13px;border-radius:12px;background:#2a493a;font-size:20px;font-weight:700;color:#ffe6aa}.choices58 summary{font-size:16px;font-weight:700;cursor:pointer}.hostControls55{padding:8px 10px 12px}.hostControls55 button{font-size:19px;min-height:54px;white-space:normal}");
+ console.log('V5.8 streamlined host flow and round announcements installed');
+}
