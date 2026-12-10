@@ -458,3 +458,53 @@ function setActionFeedback(msg,error=false){let el=$('actionFeedback57');if(el){
  fs.writeFileSync(fp,h);
  console.log('V5.9 independent emergency home and local session reset installed');
 }
+// V5.10: expand shared inspiration deck; keep nine visible card backs.
+{
+ const catalogPath=path.join(root,'catalog.js');
+ const catalog=require(catalogPath);
+ if(catalog.tasks.length!==9||catalog.penalties.length!==5)throw Error('Unexpected original catalog');
+ const extra=[
+  ['到底誰會買這個？','買一件第一眼讓人覺得莫名其妙，但仔細想想又很想擁有的東西。'],
+  ['辦公室生存神器','買一件能讓上班族在工作時更舒服、更有效率，或更快樂的東西。'],
+  ['有錢也想不到','買一件即使有預算，一般人也不太會想到要買的東西。'],
+  ['社交破冰神器','買一件能讓一群人立刻產生話題、互動或笑聲的東西。'],
+  ['拆開就想用','買一件讓收到的人當下就想拆開來使用的東西。'],
+  ['反差驚喜','買一件外觀看似普通，但實際功能或用途令人意外的東西。'],
+  ['生活外掛','買一件能讓原本麻煩的事情突然變得非常簡單的東西。'],
+  ['大人的玩具','買一件沒有也能生活，但擁有之後會忍不住一直玩的東西。'],
+  ['不分男女的心動','買一件不論最後被哪位朋友收到，都有可能想留下來自己使用的東西。']
+ ];
+ const tasks510=catalog.tasks.concat(extra);
+ if(new Set(tasks510.map(t=>t[0])).size!==18)throw Error('Duplicate inspiration title');
+ fs.writeFileSync(catalogPath,'module.exports='+JSON.stringify({tasks:tasks510,penalties:catalog.penalties})+';\n');
+ function edit510(file,fn){const fp=path.join(root,file);const before=fs.readFileSync(fp,'utf8');const after=fn(before);if(before===after)throw Error('V5.10 missing target: '+file);fs.writeFileSync(fp,after)}
+ function rep510(s,a,b){if(!s.includes(a))throw Error('V5.10 missing target: '+a.slice(0,80));return s.replace(a,b)}
+ edit510('server.js',s=>{
+  const old='deck:shuffle(Array.from({length:N},(_,i)=>i))';
+  if(s.split(old).length!==3)throw Error('Expected both new and reset decks');
+  s=s.replaceAll(old,'deck:shuffle(Array.from({length:tasks.length},(_,i)=>i))');
+  s=rep510(s,"r.held=Array(r.players.length).fill(null);stage(r,'draw',0,now)","r.held=Array(r.players.length).fill(null);r.deck=shuffle(Array.from({length:tasks.length},(_,i)=>i));stage(r,'draw',0,now)");
+  return rep510(s,"version:'5.8'","version:'5.10'");
+ });
+ edit510('public/app.js',s=>{
+  const old=s.match(/^const tasks=.*;$/m);if(!old)throw Error('Missing client inspiration list');
+  s=rep510(s,old[0],'const tasks='+JSON.stringify(tasks510)+';');
+  s=rep510(s,'九種不同的送禮方向，非強制任務；找不到適合商品，可依自己的想法購買。','18種送禮靈感，從畫面9張神秘卡片中選一張。每局主題不重複；非強制任務，找不到適合商品可依自己的想法購買。');
+  s=rep510(s,'function history(){','function historyHTML510(){');
+  s=rep510(s,"dialog('歷輪結果',history())","dialog('歷輪結果',historyHTML510())");
+  // Existing V5.9 inline script was blocked by the server CSP. Use the external app script, clear both storage types.
+  const boot="const explicitHome=new URL(location.href).searchParams.get('home')==='1'||homeMode();";
+  const fix=`const resetLink510=document.getElementById('resetLocal510');if(resetLink510)resetLink510.addEventListener('click',ev=>{if(!window.confirm('清除本機所有遊戲登入紀錄？原房間及其他玩家不受影響。若沒有恢復碼，可能無法找回舊身分。'))ev.preventDefault()});
+const resetLocal510=new URL(location.href).searchParams.get('reset')==='1';if(resetLocal510){for(const type of ['localStorage','sessionStorage']){try{const storage=window[type];for(let i=storage.length-1;i>=0;i--){const k=storage.key(i);if(k&&k.startsWith('xmas5:'))storage.removeItem(k)}}catch{}}roomParam='';setHomeMode(true);try{const u=new URL(location.href);u.searchParams.delete('reset');u.searchParams.delete('room');u.searchParams.set('home','1');window.history.replaceState(null,'',u.href)}catch{}}
+const explicitHome=resetLocal510||new URL(location.href).searchParams.get('home')==='1'||homeMode();`;
+  return rep510(s,boot,fix);
+ });
+ edit510('public/index.html',s=>{
+  const old=s.match(/<script>\(function\(\)\{var q=new URLSearchParams\(location\.search\);[\s\S]*?<\/script>/);if(!old)throw Error('Missing V5.9 inline reset');
+  s=rep510(s,old[0],'');
+  const link=s.match(/<a href="\/\?reset=1" onclick="[^"]*"/);if(!link)throw Error('Missing V5.9 reset link');
+  s=rep510(s,link[0],'<a id="resetLocal510" href="/?reset=1"');
+  return s.replaceAll('V5.9','V5.10').replace('/app.js?v=5.9','/app.js?v=5.10');
+ });
+ console.log('V5.10 18 unique inspiration cards, 9 visible choices, CSP-safe local reset installed');
+}
