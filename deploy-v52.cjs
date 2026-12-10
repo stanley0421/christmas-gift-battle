@@ -961,3 +961,109 @@ const extra512={"public/style.css": "\n/* V5.12 */\n.chance512,.handover512,.puz
 for(const [f,s] of Object.entries(extra512))fs.appendFileSync(path.join(root,f),s);
 console.log("V5.12 mandatory handover, unrestricted chance, ten PK games and theater installed");
 }
+// V5.13 eight-stage score cup
+{
+const ops513={
+ "server.js": [
+  [
+   "function startPK(r,now){",
+   "const banks513={\"時事\":[[\"2025世界博覽會在哪個日本城市舉辦？\",\"大阪\",\"東京\",\"京都\",\"名古屋\"],[\"2025大阪世博官方吉祥物？\",\"脈脈\",\"熊本熊\",\"船梨精\",\"哆啦A夢\"],[\"2026台灣燈會在哪個縣市？\",\"嘉義縣\",\"台南市\",\"屏東縣\",\"彰化縣\"],[\"2025年台灣新成立、主管競技體育的部會？\",\"運動部\",\"健康部\",\"競賽部\",\"青年部\"],[\"2026冬季奧運由哪國主辦？\",\"義大利\",\"法國\",\"瑞士\",\"奧地利\"],[\"2025年G7峰會主辦國？\",\"加拿大\",\"德國\",\"法國\",\"日本\"],[\"2025年COP30氣候峰會主辦國？\",\"巴西\",\"智利\",\"秘魯\",\"阿根廷\"],[\"2025年G20峰會主辦國？\",\"南非\",\"肯亞\",\"埃及\",\"摩洛哥\"],[\"2026亞運的主辦地？\",\"愛知與名古屋\",\"東京\",\"大阪\",\"札幌\"],[\"2024巴黎奧運在哪個國家舉辦？\",\"法國\",\"義大利\",\"西班牙\",\"比利時\"],[\"2026世界棒球經典賽是第幾屆？\",\"6\",\"5\",\"7\",\"8\"],[\"2025年大阪世博位於哪座人工島？\",\"夢洲\",\"舞洲\",\"咲洲\",\"淡路島\"],[\"2026年台灣燈會重現哪個展館？\",\"TECH WORLD\",\"TEAM JAPAN\",\"Future City\",\"World Expo Hall\"],[\"2026年台灣燈會的主燈主題？\",\"世界的阿里山\",\"世界的玉山\",\"世界的日月潭\",\"世界的太平山\"],[\"2024年台灣獲得世界12強棒球賽第幾名？\",\"冠軍\",\"亞軍\",\"季軍\",\"第四名\"],[\"2026世界盃足球賽共同主辦國之一？\",\"加拿大\",\"巴西\",\"英國\",\"德國\"],[\"2028夏季奧運主辦城市？\",\"洛杉磯\",\"紐約\",\"芝加哥\",\"舊金山\"],[\"2025年台灣運動部首任部長？\",\"李洋\",\"王齊麟\",\"戴資穎\",\"周天成\"],[\"2025台灣燈會在哪個城市？\",\"桃園\",\"新竹\",\"台北\",\"台中\"],[\"2026冬奧主要主辦城市之一？\",\"米蘭\",\"羅馬\",\"佛羅倫斯\",\"威尼斯\"],[\"2024年巴黎奧運開幕式在哪條河？\",\"塞納河\",\"泰晤士河\",\"萊茵河\",\"多瑙河\"],[\"2025大阪世博主要展館環形木構的名稱？\",\"大屋根環\",\"大天幕環\",\"夢之環\",\"未來環\"],[\"2027年日本國際園藝博覽會主辦城市？\",\"橫濱\",\"神戶\",\"京都\",\"大阪\"],[\"2026年世界盃足球賽擴充至幾隊？\",\"48\",\"32\",\"40\",\"64\"]],\"運動\":[[\"NBA一般正式比賽每節幾分鐘？\",\"12\",\"10\",\"15\",\"8\"],[\"棒球三振需要幾個好球？\",\"3\",\"2\",\"4\",\"5\"],[\"排球一般一局先到幾分且領先兩分？\",\"25\",\"21\",\"15\",\"30\"],[\"羽球一般一局先到幾分且領先兩分？\",\"21\",\"25\",\"15\",\"11\"],[\"桌球一般一局先到幾分且領先兩分？\",\"11\",\"15\",\"21\",\"25\"],[\"足球正式比賽一隊場上幾人？\",\"11\",\"10\",\"9\",\"12\"],[\"棒球一隊守備時場上幾人？\",\"9\",\"8\",\"10\",\"11\"],[\"籃球場上每隊通常幾人？\",\"5\",\"4\",\"6\",\"7\"],[\"網球零分的英文？\",\"Love\",\"Zero\",\"Nil\",\"Blank\"],[\"全程馬拉松約幾公里？\",\"42.195\",\"40.195\",\"41.195\",\"43.195\"],[\"高爾夫低於標準桿一桿叫什麼？\",\"Birdie\",\"Eagle\",\"Bogey\",\"Par\"],[\"足球一般上下半場各幾分鐘？\",\"45\",\"40\",\"50\",\"35\"],[\"棒球滿壘全壘打可得幾分？\",\"4\",\"3\",\"2\",\"5\"],[\"NBA三分線外投籃進球得幾分？\",\"3\",\"2\",\"4\",\"1\"],[\"冰球主要用什麼擊球？\",\"球桿\",\"球拍\",\"球棒\",\"手套\"],[\"四大網球公開賽中草地賽？\",\"溫布頓\",\"美網\",\"法網\",\"澳網\"],[\"棒球打者四壞球可上幾壘？\",\"一壘\",\"二壘\",\"三壘\",\"本壘\"],[\"足球守門員可用手的區域？\",\"己方禁區\",\"中圈\",\"對方禁區\",\"全場\"],[\"羽球雙打每邊幾人？\",\"2\",\"3\",\"4\",\"1\"],[\"自由式游泳常用泳姿？\",\"捷泳\",\"蛙泳\",\"蝶泳\",\"仰泳\"],[\"撞球俗稱九號球用幾顆目標球？\",\"9\",\"8\",\"10\",\"15\"],[\"NBA進攻時間一般為幾秒？\",\"24\",\"20\",\"30\",\"14\"],[\"棒球一局每隊通常有幾個出局數？\",\"3\",\"2\",\"4\",\"5\"],[\"奧運五環共有幾種顏色？\",\"5\",\"4\",\"6\",\"7\"]],\"娛樂\":[[\"《冰雪奇緣》會使用冰雪魔法的是？\",\"艾莎\",\"安娜\",\"雪寶\",\"克里斯多福\"],[\"《神隱少女》的主角？\",\"千尋\",\"小梅\",\"琪琪\",\"波妞\"],[\"《哆啦A夢》最愛吃什麼？\",\"銅鑼燒\",\"鯛魚燒\",\"雞蛋糕\",\"章魚燒\"],[\"《名偵探柯南》主角原本的名字？\",\"工藤新一\",\"服部平次\",\"黑羽快斗\",\"毛利小五郎\"],[\"《航海王》主角？\",\"魯夫\",\"索隆\",\"香吉士\",\"艾斯\"],[\"《玩具總動員》的太空人玩具？\",\"巴斯光年\",\"胡迪\",\"抱抱龍\",\"叉奇\"],[\"《哈利波特》的魔法學校？\",\"霍格華茲\",\"波巴洞\",\"德姆斯特朗\",\"伊法魔尼\"],[\"《獅子王》的小獅子主角？\",\"辛巴\",\"木法沙\",\"刀疤\",\"丁滿\"],[\"《可可夜總會》主角喜愛什麼？\",\"音樂\",\"繪畫\",\"舞蹈\",\"料理\"],[\"《海底總動員》尼莫是哪種魚？\",\"小丑魚\",\"神仙魚\",\"孔雀魚\",\"鬥魚\"],[\"《怪獸電力公司》藍色大毛怪叫？\",\"蘇利文\",\"麥克\",\"藍道\",\"阿布\"],[\"《魔女宅急便》的黑貓名字？\",\"吉吉\",\"露娜\",\"小白\",\"咪咪\"],[\"《寶可夢》中皮卡丘的屬性？\",\"電\",\"火\",\"水\",\"草\"],[\"《進擊的巨人》主角之一？\",\"艾連\",\"炭治郎\",\"鳴人\",\"悟空\"],[\"《鬼滅之刃》炭治郎妹妹的名字？\",\"禰豆子\",\"香奈乎\",\"蜜璃\",\"忍\"],[\"《火影忍者》漩渦鳴人的招牌忍術之一？\",\"螺旋丸\",\"千鳥\",\"月讀\",\"天照\"],[\"《料理鼠王》的主角是一隻什麼動物？\",\"老鼠\",\"兔子\",\"松鼠\",\"倉鼠\"],[\"《功夫熊貓》主角的名字？\",\"阿波\",\"阿寶師父\",\"悍嬌虎\",\"殘豹\"],[\"BLACKPINK共有幾名成員？\",\"4\",\"3\",\"5\",\"6\"],[\"BTS出道時共有幾名成員？\",\"7\",\"5\",\"6\",\"8\"],[\"《超級瑪利歐》路易吉代表色？\",\"綠色\",\"紅色\",\"藍色\",\"黃色\"],[\"《史瑞克》主角的膚色？\",\"綠色\",\"藍色\",\"紫色\",\"黃色\"],[\"《腦筋急轉彎》樂樂代表哪種情緒？\",\"快樂\",\"悲傷\",\"憤怒\",\"恐懼\"],[\"《蜘蛛人》的經典超級英雄本名？\",\"彼得帕克\",\"東尼史塔克\",\"布魯斯韋恩\",\"史提夫羅傑斯\"]],\"3C\":[[\"iPhone使用的作業系統？\",\"iOS\",\"Android\",\"Windows\",\"HarmonyOS\"],[\"USB-C接頭哪個特性最常見？\",\"可正反插\",\"只能單向插\",\"只能傳聲音\",\"只能充電\"],[\"SSD主要用途？\",\"儲存資料\",\"顯示畫面\",\"無線傳輸\",\"播放音樂\"],[\"RAM主要用途？\",\"暫存運行資料\",\"永久備份\",\"充電\",\"散熱\"],[\"GPU主要負責什麼？\",\"圖形與平行運算\",\"供電\",\"網路連線\",\"儲存檔案\"],[\"HDMI通常傳輸什麼？\",\"影音訊號\",\"冷卻液\",\"電池電量\",\"藍牙配對碼\"],[\"Wi-Fi主要用於？\",\"無線網路\",\"電池充電\",\"螢幕照明\",\"照片列印\"],[\"NFC常用於什麼？\",\"感應支付\",\"長距離衛星通訊\",\"冷氣降溫\",\"硬碟分割\"],[\"OLED與一般LCD不同之處？\",\"像素可自行發光\",\"一定要背光\",\"不能顯示黑色\",\"只能黑白\"],[\"手機飛航模式主要限制什麼？\",\"行動通訊\",\"相機快門\",\"螢幕亮度\",\"音量鍵\"],[\"GPS主要用途？\",\"定位導航\",\"聲音錄製\",\"螢幕校色\",\"記憶體清理\"],[\"PDF常用於什麼？\",\"保留文件版面\",\"調整電池電壓\",\"測量體溫\",\"編輯音軌\"],[\"二維條碼常見名稱？\",\"QR Code\",\"CPU Code\",\"RAM Code\",\"SIM Code\"],[\"Bluetooth常用於？\",\"近距離無線連接\",\"有線充電\",\"遠距衛星定位\",\"列印墨水\"],[\"4K UHD畫面的常見寬度像素數？\",\"3840\",\"1920\",\"2560\",\"4096\"],[\"CPU中文名稱？\",\"中央處理器\",\"圖形處理器\",\"固態硬碟\",\"網路介面卡\"],[\"防水等級IP68中的6通常表示？\",\"防塵等級\",\"螢幕尺寸\",\"電池容量\",\"音量大小\"],[\"行動電源常用容量單位？\",\"mAh\",\"Hz\",\"dpi\",\"Mbps\"],[\"螢幕更新率的單位？\",\"Hz\",\"W\",\"GB\",\"V\"],[\"網路傳輸速率常用單位？\",\"Mbps\",\"mAh\",\"kg\",\"dpi\"],[\"JPEG主要是哪種檔案？\",\"圖片\",\"音訊\",\"試算表\",\"程式\"],[\"MP3主要是哪種檔案？\",\"音訊\",\"圖片\",\"影片字幕\",\"試算表\"],[\"雙因素驗證的目的？\",\"提升登入安全\",\"提升螢幕亮度\",\"節省硬碟\",\"改善音質\"],[\"USB隨身碟主要用途？\",\"攜帶儲存資料\",\"測量心率\",\"顯示時間\",\"播放廣播\"]],\"常識\":[[\"水在標準大氣壓下的沸點？\",\"100°C\",\"90°C\",\"110°C\",\"80°C\"],[\"地球天然衛星？\",\"月球\",\"火星\",\"金星\",\"水星\"],[\"人體最大器官？\",\"皮膚\",\"肝臟\",\"肺臟\",\"心臟\"],[\"彩虹通常被分為幾色？\",\"7\",\"6\",\"8\",\"5\"],[\"一打是多少個？\",\"12\",\"10\",\"14\",\"16\"],[\"一個閏年通常有幾天？\",\"366\",\"365\",\"364\",\"367\"],[\"三角形內角和（平面幾何）？\",\"180度\",\"90度\",\"270度\",\"360度\"],[\"地球主要大氣成分？\",\"氮氣\",\"氧氣\",\"二氧化碳\",\"氫氣\"],[\"蜜蜂主要採集花蜜用於製作什麼？\",\"蜂蜜\",\"牛奶\",\"果汁\",\"糖漿\"],[\"太陽系最大的行星？\",\"木星\",\"土星\",\"海王星\",\"地球\"],[\"世界上面積最大的海洋？\",\"太平洋\",\"大西洋\",\"印度洋\",\"北冰洋\"],[\"一般成年人的恆齒最多幾顆？\",\"32\",\"28\",\"30\",\"34\"],[\"植物光合作用主要吸收哪種氣體？\",\"二氧化碳\",\"氧氣\",\"氮氣\",\"氦氣\"],[\"人類心臟有幾個腔室？\",\"4\",\"2\",\"3\",\"5\"],[\"金的化學符號？\",\"Au\",\"Ag\",\"Fe\",\"Cu\"],[\"氧的化學符號？\",\"O\",\"H\",\"N\",\"C\"],[\"一公里等於幾公尺？\",\"1000\",\"100\",\"10000\",\"10\"],[\"台灣的最高山峰？\",\"玉山\",\"雪山\",\"合歡山\",\"南湖大山\"],[\"一般鋼琴有幾個琴鍵？\",\"88\",\"86\",\"90\",\"84\"],[\"一小時有幾分鐘？\",\"60\",\"50\",\"100\",\"45\"],[\"一般紅綠燈紅色代表？\",\"停止\",\"加速\",\"左轉\",\"通行\"],[\"指南針主要指向哪個方向？\",\"磁北\",\"正東\",\"正西\",\"天頂\"],[\"章魚通常有幾隻腕？\",\"8\",\"6\",\"10\",\"12\"],[\"攝氏0度的純水在標準大氣壓下接近什麼狀態變化？\",\"結冰\",\"沸騰\",\"燃燒\",\"昇華\"]]};\nconst cats513=['算術','時事','運動','娛樂','3C','常識','朋友'];\nfunction friendBank513(){try{let a=JSON.parse(process.env.FRIEND_QUIZ_513||'[]');if(Array.isArray(a)&&a.length===6&&a.every(q=>Array.isArray(q)&&q.length===5&&q.every(x=>typeof x==='string'&&x.length<=120)&&new Set(q.slice(1)).size===4))return a}catch{}return []}\nfunction drawQuestion513(r,cat){\n r.usedQuestions513??={};let used=r.usedQuestions513[cat]??=[];let row,id;\n if(cat==='算術'){\n   const math=[];for(let a=12;a<=29;a++)for(let b=3;b<=9;b++){math.push([a+' ＋ '+b+' × 2 ＝ ?',a+b*2]);math.push([a+' × 2 − '+b+' ＝ ?',a*2-b]);math.push([a+' ＋ '+b+' ＝ ?',a+b]);}\n   const candidates=math.map((v,i)=>i).filter(i=>!used.includes(i));id=pick(candidates);const [q,c]=math[id];row=[q,String(c),String(c-1),String(c+2),String(c+4)];\n }else{\n   const bank=cat==='朋友'?friendBank513():banks513[cat];\n   if(!bank.length){return {cat,prompt:'朋友題尚未設定（本題不計分）',options:['略過'],answer:-1,disabled:true};}\n   let candidates=bank.map((_,i)=>i).filter(i=>!used.includes(i));\n   if(!candidates.length&&cat==='朋友'){let prev=used.at(-1);used.length=0;candidates=bank.map((_,i)=>i).filter(i=>i!==prev);}\n   check(candidates.length>0,'題庫已用完');id=pick(candidates);row=bank[id];\n }\n used.push(id);const options=shuffle(row.slice(1));return {cat,prompt:row[0],options,answer:options.indexOf(row[1])};\n}\nfunction beginCup513(r){let b=r.battle;b.cup513={step:-1,questions:cats513.map(c=>drawQuestion513(r,c)),answers:{},mini:{},total:{}};for(const i of b.ids){b.cup513.answers[i]=[];b.cup513.total[i]=0}}\nfunction advanceCup513(r,now){let b=r.battle,c=b.cup513;if(!c)return finishPK(r,now);\n if(c.step===-1){const max=b.mode===1?600:b.mode===2?500:2500;for(const i of b.ids){c.mini[i]={raw:b.scores[i]||0,score:Math.min(1000,Math.round(1000*(b.scores[i]||0)/max))};c.total[i]=c.mini[i].score;} }\n else{for(const i of b.ids){let a=c.answers[i][c.step];if(!a)c.answers[i][c.step]=a={index:null,ms:null,score:0};c.total[i]+=a.score;}}\n c.step++;b.scores={...c.total};if(c.step>=c.questions.length)return finishPK(r,now);stage(r,'pkPlay',5000,now);\n}\nfunction answerCup513(r,i,d,now){let b=r.battle,c=b?.cup513;check(c&&c.step>=0&&c.step<c.questions.length&&b.ids.includes(i),'不是本關參賽者');let q=c.questions[c.step];check(d.step===c.step&&Number.isInteger(d.index)&&d.index>=0&&d.index<q.options.length,'題目已切換');check(!c.answers[i][c.step],'已作答，不可更改');check(now<r.end,'作答時間已到');let ms=Math.max(0,now-r.since);c.answers[i][c.step]={index:d.index,ms,score:d.index===q.answer?Math.max(1,Math.round(1000*(1-ms/5000))):0};}\nfunction reportCup513(b){let c=b.cup513;if(!c||c.step<c.questions.length)return null;return {mini:c.mini,questions:c.questions.map((q,k)=>({cat:q.cat,prompt:q.prompt,options:q.options,correct:q.answer,answers:b.ids.map(i=>({i,...c.answers[i][k]}))}))};}\nfunction viewCup513(r,i){let b=r.battle,c=b?.cup513;if(!c)return null;let q=c.questions[c.step];return {step:c.step,total:8,mini:c.step<0?null:c.mini,...(q?{cat:q.cat,prompt:q.prompt,options:q.options,answered:c.answers[i]?.[c.step]!=null,submitted:c.answers[i]?.[c.step]?.index??null,count:b.ids.filter(j=>c.answers[j][c.step]!=null).length}:{})};}\n\nfunction startPK(r,now){"
+  ],
+  [
+   "stage(r,b.mode===1?'memoryShow':'pkPlay',b.mode===1?DUR.memorize:DUR.play,now)",
+   "beginCup513(r);stage(r,b.mode===1?'memoryShow':'pkPlay',b.mode===1?5000:20000,now)"
+  ],
+  [
+   "e.scores.push({mode:b.mode,scores});",
+   "e.scores.push({mode:b.mode,scores,cup513:reportCup513(b)});"
+  ],
+  [
+   "case'memoryShow':stage(r,'pkPlay',DUR.play,now);break;case'pkPlay':finishPK(r,now);break;",
+   "case'memoryShow':stage(r,'pkPlay',r.battle?.cup513?15000:DUR.play,now);break;case'pkPlay':advanceCup513(r,now);break;"
+  ],
+  [
+   "switch(a){case'resetGame'",
+   "if(['tap','memory','precision','puzzle512'].includes(a))check(!b?.cup513||b.cup513.step===-1,'小遊戲已結束');switch(a){case'quiz513':phase('pkPlay');answerCup513(r,i,d,now);break;case'resetGame'"
+  ],
+  [
+   "out.battle={g:b.g,ids:b.ids,mode:b.mode,ready:b.ready,scores:b.scores,tie:b.tie,done:b.done,board:b.boards[i]",
+   "out.battle={g:b.g,ids:b.ids,mode:b.mode,ready:b.ready,scores:b.scores,tie:b.tie,done:b.done,cup513:viewCup513(r,i),board:b.boards[i]"
+  ],
+  [
+   "r.phase==='pkPlay'&&b.ids.includes(i)&&b.mode>=3&&b.puzzles512",
+   "r.phase==='pkPlay'&&(!b.cup513||b.cup513.step===-1)&&b.ids.includes(i)&&b.mode>=3&&b.puzzles512"
+  ],
+  [
+   "version:'5.12'",
+   "version:'5.13'"
+  ]
+ ],
+ "public/app.js": [
+  [
+   "function phaseKey(s){",
+   "const cupCats513=['小遊戲','算術','時事','運動','娛樂','3C','常識','朋友'];\nfunction cupProgress513(step){return '<div class=\"cupSteps513\">'+cupCats513.map((v,i)=>'<span class=\"'+(i<step?'done513':i===step?'active513':'')+'\">'+(i+1)+'<small>'+v+'</small></span>').join('')+'</div>'}\nfunction cupRules513(){return '<h3>八關積分爭奪戰</h3><p>20 秒小遊戲：'+pkNames[state.battle.mode]+'。接著依序回答七道題目，各限時5秒。</p><p>每關滿分1,000分。答對越快分數越高；答錯或逾時0分。小遊戲依完成表現換算分數。總分最高者取得禮物，同分加賽。</p><p>作答後鎖定，答案與完整積分在 PK 結束後公布。</p>'}\nfunction cupQuiz513(){let b=state.battle,q=b.cup513,playing=b.ids.includes(state.me);return (playing?'':pkSpectator511())+heading('ROUND '+state.round+' ·  '+(q.step+2)+' / 8','限時快答｜'+E(q.cat),'爭奪 '+giftName(b.g))+cupProgress513(q.step+1)+timeBox()+'<section class=\"quiz513\"><h2>'+E(q.prompt)+'</h2><div id=\"cupOptions513\">'+cupOptions513()+'</div><p id=\"cupCount513\">已作答 '+q.count+' / '+b.ids.length+' 人</p></section><div class=\"panel\"><h3>目前累積積分（本題結束後更新）</h3><div id=\"scores\">'+scoreHTML()+'</div></div>'}\nfunction cupOptions513(){let b=state.battle,q=b.cup513,playing=b.ids.includes(state.me);return '<div class=\"quizOptions513\">'+q.options.map((x,i)=>'<button data-act=\"quiz513\" data-val=\"'+i+'\" '+(!playing||q.answered?'disabled':'')+' class=\"'+(q.submitted===i?'chosen513':'')+'\"><span>'+String.fromCharCode(65+i)+'</span>'+E(x)+(q.submitted===i?' ✓':'')+'</button>').join('')+'</div>'+(q.answered?'<p>已鎖定答案・等待本關結束</p>':playing?'<p>選擇後不可更改，越快答對分數越高！</p>':'<p>觀戰中・等待參賽者作答</p>')}\nfunction cupReport513(g){if(!g?.scores?.some(s=>s.cup513))return '';return '<section class=\"cupReport513\"><div class=\"chapter\">PK SCOREBOARD</div><h2>'+giftName(g.g)+'｜積分總結</h2>'+(g.winner!=null?'<div class=\"cupWinner513\">🏆 '+name(g.winner)+' 取得禮物</div>':'')+g.scores.map((s,k)=>{let c=s.cup513;if(!c)return '';return '<details open><summary>'+(k?'加賽 '+k:'正式 PK')+'｜完整答題與積分</summary><div class=\"cupRanks513\">'+s.scores.map((v,i)=>'<div><strong>第 '+(i+1)+' 名　'+name(v.i)+'</strong><b>'+v.score+' 分</b></div>').join('')+'</div><div class=\"cupQuestion513\"><h3>01 小遊戲｜'+E(pkNames[s.mode])+'</h3>'+s.scores.map(v=>'<p>'+name(v.i)+'　原始 '+(c.mini[v.i]?.raw||0)+' → '+(c.mini[v.i]?.score||0)+' 分</p>').join('')+'</div>'+c.questions.map((q,j)=>'<div class=\"cupQuestion513\"><h3>0'+(j+2)+' '+E(q.cat)+'｜'+E(q.prompt)+'</h3><p class=\"right513\">正解：'+E(q.options[q.correct]??'未設定')+'</p>'+q.answers.map(a=>'<div class=\"cupAnswer513\"><strong>'+name(a.i)+'</strong><span class=\"'+(a.index===q.correct?'right513':'wrong513')+'\">'+(a.index==null?'未作答':E(q.options[a.index]))+'</span><small>'+(a.ms==null?'逾時':(a.ms/1000).toFixed(2)+' 秒')+'</small><b>+'+a.score+' 分</b></div>').join('')+'</div>').join('')+'</details>'}).join('')+'</section>'}\nfunction cupReports513(groups){return groups.map(cupReport513).join('')}\n\nfunction phaseKey(s){"
+  ],
+  [
+   "if(s.phase==='draw')k+=':'+s.task;return k}",
+   "if(s.phase==='draw')k+=':'+s.task;if(s.phase==='pkPlay')k+=':cup'+(s.battle?.cup513?.step??-1);return k}"
+  ],
+  [
+   "box(`<h3>${pkNames[b.mode]}</h3><p>${pkRules[b.mode]}</p><strong>最高分取得禮物，同分加賽。</strong><p>不限時閱讀規則，全員準備後自動開始5秒預備倒數。</p>`)",
+   "box(cupRules513()+'<p>不限時閱讀規則，全員準備後自動開始5秒預備倒數。</p>')"
+  ],
+  [
+   "box('<p>'+pkRules[b.mode]+'</p>')+timeBox()+(!participating?watch():'')",
+   "box(cupRules513())+timeBox()+(!participating?watch():'')"
+  ],
+  [
+   "case'pkPlay':if(!participating)",
+   "case'pkPlay':if(b.cup513?.step>=0){html=cupQuiz513();break}if(!participating)"
+  ],
+  [
+   "box('<p>'+pkRules[b.mode]+'</p>')+timeBox()+`<div class=\"panel\" id=\"scores\">${scoreHTML()}</div>`",
+   "(b.cup513?cupProgress513(0):'')+box('<p>'+pkRules[b.mode].replaceAll('30 秒','20 秒').replaceAll('30秒','20秒').replace('先看六個聖誕圖案5秒，再於20秒內','先看六個聖誕圖案5秒，再於15秒內')+'</p>')+timeBox()+`<div class=\"panel\" id=\"scores\">${scoreHTML()}</div>`"
+  ],
+  [
+   "if(p==='pkPlay'){if($('puzzleLive512')",
+   "if(p==='pkPlay'){if(state.battle?.cup513?.step>=0){if($('cupOptions513'))$('cupOptions513').innerHTML=cupOptions513();if($('cupCount513'))$('cupCount513').textContent='已作答 '+state.battle.cup513.count+' / '+state.battle.ids.length+' 人';if($('scores'))$('scores').innerHTML=scoreHTML();return}if($('puzzleLive512')"
+  ],
+  [
+   "case'puzzle512':return act(a,{v:state.battle.puzzle512.v,index:+v});",
+   "case'quiz513':return act(a,{step:state.battle.cup513.step,index:+v});case'puzzle512':return act(a,{v:state.battle.puzzle512.v,index:+v});"
+  ],
+  [
+   "case'roundResult':html=handoverPanel512()+roundSummary58()+roundPersonal511()+roundChoices58();break;",
+   "case'roundResult':html=handoverPanel512()+roundSummary58()+cupReports513(current()?.groups||[])+roundPersonal511()+roundChoices58();break;"
+  ],
+  [
+   "+watch();break}\ncase'roundResult'",
+   "+cupReport513(g)+watch();break}\ncase'roundResult'"
+  ],
+  [
+   "${groupRows(r)}${r.groups.flatMap",
+   "${groupRows(r)}${cupReports513(r.groups)}${r.groups.flatMap"
+  ]
+ ],
+ "public/index.html": [
+  [
+   "V5.12",
+   "V5.13"
+  ],
+  [
+   "V5.12",
+   "V5.13"
+  ],
+  [
+   "/app.js?v=5.12",
+   "/app.js?v=5.13"
+  ],
+  [
+   "/style.css?v=5.12",
+   "/style.css?v=5.13"
+  ]
+ ]
+};
+for(const [f,rs] of Object.entries(ops513)){const fp=path.join(root,f);let s=fs.readFileSync(fp,"utf8");for(const [a,b] of rs){if(!s.includes(a))throw Error("V5.13 patch target missing: "+f+" "+a.slice(0,70));s=s.replace(a,()=>b)}fs.writeFileSync(fp,s)}
+fs.appendFileSync(path.join(root,"public/style.css"),"\n/* V5.13 eight-leg PK */\n.cupSteps513{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:12px 0}.cupSteps513 span{border:1px solid #ffffff30;border-radius:9px;text-align:center;padding:7px 2px;color:#c0b9cf;font-size:19px;font-weight:800}.cupSteps513 small{display:block;font-size:12px;white-space:nowrap}.cupSteps513 .active513{color:#24172d;background:#ffdc84;border-color:#ffdc84;box-shadow:0 0 16px #ffcf6655}.cupSteps513 .done513{color:#a3f1b5;background:#284e42}.quiz513{border:2px solid #dca76a;border-radius:20px;background:linear-gradient(135deg,#31223d,#542735);padding:16px;margin:12px 0}.quiz513 h2{font-size:clamp(24px,6vw,34px);color:#fff1cb;line-height:1.4;overflow-wrap:anywhere}.quizOptions513{display:grid;grid-template-columns:1fr 1fr;gap:9px}.quizOptions513 button{display:flex;align-items:center;gap:8px;justify-content:flex-start;min-height:65px;white-space:normal;text-align:left;line-height:1.35;font-size:19px;background:#f9ead0;color:#241b2b;border:2px solid #ffdb8b;overflow-wrap:anywhere}.quizOptions513 button span{font-size:14px;background:#35273d;color:white;padding:4px 7px;border-radius:6px;flex:none}.quizOptions513 button.chosen513{background:#8ee8a7;color:#172c20;opacity:1}.quiz513 p{margin:10px 0;color:#ffe5b8}.cupReport513{background:#30283b;border:2px solid #d8b16c;padding:15px;border-radius:18px;margin:16px 0;color:#fff0d0}.cupReport513 h2{color:#ffe1a2;font-size:25px}.cupWinner513{background:#f6d784;color:#2b2030;padding:14px;font-size:24px;font-weight:900;border-radius:12px;margin:10px 0;text-align:center}.cupReport513 summary{font-weight:800;padding:10px 0;cursor:pointer}.cupRanks513 div{display:flex;justify-content:space-between;gap:8px;padding:10px;border-bottom:1px solid #ffffff25;font-size:20px}.cupQuestion513{border-top:1px solid #ffffff35;padding:12px 0}.cupQuestion513 h3{font-size:19px;color:#ffdf99;margin:5px 0}.cupQuestion513 p{margin:6px 0}.cupAnswer513{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:8px 0;border-bottom:1px solid #ffffff1f}.cupAnswer513 b{text-align:right}.right513{color:#a5f4b4}.wrong513{color:#ffb5b5}.cupAnswer513 small{color:#e0d0e5}.cupReport513 details{margin:8px 0}\n");
+console.log("V5.13 eight-stage score cup installed");
+}
