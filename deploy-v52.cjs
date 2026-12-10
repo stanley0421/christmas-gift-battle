@@ -508,3 +508,213 @@ const explicitHome=resetLocal510||new URL(location.href).searchParams.get('home'
  });
  console.log('V5.10 18 unique inspiration cards, 9 visible choices, CSP-safe local reset installed');
 }
+// V5.11: role-specific exchange, unique matching, physical handover, animated gift reveal.
+{
+ const changes511={
+ "server.js": [
+  [
+   "function nextGroup(r,now,afterPK=false){",
+   "function safeSingles511(r){\n const groups=r.current.groups;\n const contested=groups.filter(g=>g.players.length>1&&g.winner==null);\n for(const e of groups.filter(g=>g.players.length===1&&g.winner==null)){\n  const i=e.players[0];if(!legal(r,i,e.g))continue;\n  // Compare possible PK outcomes before and after reserving this gift.\n  const p=pending(r),a=available(r);let safe=true;\n  function walk(k,pp,aa){if(!safe)return;if(k===contested.length){if(possible(pp,aa)&&!possible(pp.filter(x=>x!==i),aa.filter(x=>x!==e.g)))safe=false;return}\n   const g=contested[k];for(const j of g.players)if(pp.includes(j)&&aa.includes(g.g)&&j!==g.g&&possible(pp.filter(x=>x!==j),aa.filter(x=>x!==g.g)))walk(k+1,pp.filter(x=>x!==j),aa.filter(x=>x!==g.g));\n  }\n  walk(0,p,a);if(safe){award(r,i,e.g);e.winner=i;e.direct=true;}\n }\n}\nfunction uniqueRemaining511(r){\n const p=pending(r),a=available(r);if(!p.length)return null;let found=[];\n function search(k,left,pairs){if(found.length>=2)return;if(k===p.length){found.push(pairs);return}for(const g of left)if(g!==p[k])search(k+1,left.filter(x=>x!==g),[...pairs,[p[k],g]])}\n search(0,a,[]);return found.length===1?found[0]:null;\n}\nfunction nextGroup(r,now,afterPK=false){"
+  ],
+  [
+   "delete r.lastGroup58;nextGroup(r,now)",
+   "delete r.lastGroup58;safeSingles511(r);nextGroup(r,now)"
+  ],
+  [
+   "let e=r.current.groups[r.groupIndex],a=e.players.filter(i=>legal(r,i,e.g));",
+   "let e=r.current.groups[r.groupIndex];if(e.winner!=null){r.groupIndex++;continue}let a=e.players.filter(i=>legal(r,i,e.g));"
+  ],
+  [
+   "e.note='為避免有人拿回自己的禮物，本組順延至下一輪。'",
+   "e.note='原選擇無法完成合法配對，將檢查剩餘禮物是否能自動分配。'"
+  ],
+  [
+   "e.winner=a[0];award(r,a[0],e.g);",
+   "e.winner=a[0];e.direct=true;award(r,a[0],e.g);"
+  ],
+  [
+   "check(r.roundWinners.length>0,'本輪未產生有效配對，請主辦人重新開局');r.current.complete=true;if(!pending(r).length)r.last=pick(r.roundWinners);stage(r,'roundResult',0,now);",
+   "const forced=uniqueRemaining511(r);if(forced){for(const [i,g] of forced){award(r,i,g);r.current.groups.push({g,players:[i],winner:i,scores:[],auto:true,note:'剩餘禮物只有這一種合法分配，避免拿回自己的禮物，自動完成配對。'});}r.groupIndex=r.current.groups.length;}\n check(r.roundWinners.length>0,'本輪未產生有效配對，請主辦人重新開局');r.current.complete=true;if(!pending(r).length)r.last=pick(forced?forced.map(x=>x[0]):r.roundWinners);stage(r,'roundResult',0,now);"
+  ],
+  [
+   "function fateDone(r,j,now){let i=r.last;r.exchange=null;if(j!=null&&canSwap(r,i,j))",
+   "function fateDone(r,j,now){let i=r.last;r.exchange=null;if(j!=null&&(r.fate==='destiny'?j!==i&&ids(r).includes(j):canSwap(r,i,j)))"
+  ],
+  [
+   "check(!d.yes||canSwap(r,r.last,i),'交換會讓玩家拿回自己的禮物');",
+   ""
+  ],
+  [
+   "case'fateVote':{let a=Object.keys(r.votes).map(Number).filter(i=>r.votes[i]&&canSwap(r,r.last,i));fateDone(r,a.length?pick(a):null,now);break}",
+   "case'fateVote':{let a=Object.keys(r.votes).map(Number).filter(i=>r.votes[i]&&i!==r.last&&ids(r).includes(i));fateDone(r,a.length?pick(a):null,now);break}"
+  ],
+  [
+   "r.votes[i]&&canSwap(r,r.last,i)",
+   "r.votes[i]&&i!==r.last&&ids(r).includes(i)"
+  ],
+  [
+   "check(!ids(r).some(j=>canSwap(r,r.last,j)),'仍有符合交換條件的玩家');",
+   "check(!ids(r).some(j=>j!==r.last),'仍有其他玩家可投票');"
+  ],
+  [
+   "ids(r).filter(j=>canSwap(r,r.last,j)),voted:",
+   "ids(r).filter(j=>r.fate==='destiny'?j!==r.last:canSwap(r,r.last,j)),voted:"
+  ],
+  [
+   "version:'5.10'",
+   "version:'5.11'"
+  ]
+ ],
+ "public/app.js": [
+  [
+   "'歡樂用餐','請將實體禮物標記購買者的暱稱。用餐結束後，由主辦人開啟交換禮物。'",
+   "'登記完成・請先入座','目前關卡先到這邊！請將實體禮物標記購買者的暱稱，先準備入座、享用餐點。用餐結束後，等待主持人開啟交換禮物大亂鬥。'"
+  ],
+  [
+   "<h3>登記完成</h3><p>${E(s.ownGift.item)}</p>",
+   "<div class=\"mealDone511\"><strong>✓ 你的禮物已登記完成</strong><p>目前不需要再操作手機。請先享用餐點，等待主持人通知。</p></div><p>${E(s.ownGift.item)}</p>"
+  ],
+  [
+   "class=\"giftTile${act==='choose'&&state.choice===g?",
+   "class=\"giftTile${g===state.me?' ownTile511':''}${act==='choose'&&state.choice===g?"
+  ],
+  [
+   "g===state.me?'🔒 自己的禮物・禁止選擇':act==='choose'?",
+   "g===state.me?(act==='choose'?'🔒 自己的禮物・禁止選擇':'我的禮物・可查看提示'):act==='choose'?"
+  ],
+  [
+   "giftName(detail),'商品內容仍保密。'",
+   "giftName(detail),detail===s.me?'這是你自己的禮物，可查看提示，但選禮時不能選自己。':'商品內容仍保密。'"
+  ],
+  [
+   "function render(reset=false){",
+   "function personalGroup511(){let gs=current()?.groups||[];return gs.find(g=>g.winner===state.me)||gs.find(g=>g.players.includes(state.me));}\nfunction pkSpectator511(){let s=state,b=s.battle,g=personalGroup511();if(held()!=null)return '<section class=\"direct511\"><div class=\"directMark511\">✓</div><div class=\"chapter\">GIFT ACQUIRED</div><h2>交換成功！</h2><p>你已取得</p><strong>'+giftName(held())+'</strong><p>'+(g?.auto?'系統自動分配，無須再選。':g?.scores?.length?'你已贏得 PK，不必再比賽。':'無須 PK，配對已完成。')+'</p><p>請等待本輪結算公告，再領取實體禮物。</p></section>'+box('<h3>其他玩家正在進行 PK</h3><p>'+b.ids.map(name).join('、')+' 爭奪 '+giftName(b.g)+'</p>');\n let waiting=g?.winner==null&&g?.players.includes(s.me);return '<section class=\"spectator511\"><div class=\"chapter\">觀戰・等待配對</div><h2>你不需要參加這場 PK</h2><p>'+(waiting&&g.players.length===1?'你的選擇無人爭奪，系統正在確認剩餘配對是否可行。':waiting?'請等待你的配對結果或下一場 PK。':'請等待本輪完整結算。')+'</p><h3>本場參賽者</h3><strong>'+b.ids.map(name).join('、')+'</strong><p>爭奪 '+giftName(b.g)+'</p></section>';}\nfunction arena511(){let b=state.battle;return '<section class=\"arena511\"><div class=\"arenaKicker511\">'+(b.tie?'REMATCH':'BATTLE ARENA')+' · ROUND '+state.round+'</div><div class=\"arenaNames511\">'+b.ids.map((i,k)=>(k?'<span class=\"versus511\">VS</span>':'')+'<strong class=\"fighter511\" style=\"--fighter:'+k+'\">'+name(i)+(i===state.me?'（你）':'')+'</strong>').join('')+'</div><div class=\"arenaTarget511\">⚔ 爭奪 '+giftName(b.g)+'</div><div class=\"arenaPulse511\" aria-hidden=\"true\"></div></section>';}\nfunction handover511(){return '<section class=\"handover511\"><h2>現在請交換實體禮物</h2><p>依照上方本輪名單，請購買者將包裝完整的禮物交給收禮者。先不要拆開；最後還有機會與命運卡。</p></section>';}\nfunction roundPersonal511(){let g=personalGroup511();if(g?.auto)return '<section class=\"direct511\"><h2>自動配對成功！</h2><strong>'+giftName(g.g)+'</strong><p>'+E(g.note)+'</p></section>';if(g?.winner===state.me&&!g.scores.length)return '<section class=\"direct511\"><h2>交換成功！無須 PK</h2><strong>'+giftName(g.g)+'</strong></section>';return resultCard56(g);}\nfunction render(reset=false){"
+  ],
+  [
+   "case'pkReady':html=heading('ROUND '+s.round,(b.tie?'加賽・':'')+'PK 準備大廳','爭奪目標：'+giftName(b.g))+box(`<h3>${pkNames[b.mode]}</h3><p>${pkRules[b.mode]}</p><strong>所有列出的參賽者同時競賽，最高分取得禮物，其餘人下輪再選。同分加賽。</strong><p>不限時閱讀規則，所有參賽者確認準備後，自動開始5秒預備倒數。</p>`)+`<div id=\"pkReadyList\" class=\"panel\">${pkReadyHtml()}</div>`+(participating?button(b.ready.includes(s.me)?'pkUnready':'pkReady',b.ready.includes(s.me)?'✓ 已準備・取消準備':'我已看完規則・準備 PK',b.ready.includes(s.me)):watch())+roundChoices58();break;\n",
+   "case'pkReady':if(!participating){html=pkSpectator511()+roundChoices58();break}html=arena511()+heading('ROUND '+s.round,(b.tie?'加賽・':'')+'PK 準備大廳','你是本場參賽者！')+box(`<h3>${pkNames[b.mode]}</h3><p>${pkRules[b.mode]}</p><strong>最高分取得禮物，同分加賽。</strong><p>不限時閱讀規則，全員準備後自動開始5秒預備倒數。</p>`)+`<div id=\"pkReadyList\" class=\"panel\">${pkReadyHtml()}</div>`+button(b.ready.includes(s.me)?'pkUnready':'pkReady',b.ready.includes(s.me)?'✓ 已準備・取消準備':'我已看完規則・準備 PK',b.ready.includes(s.me))+roundChoices58();break;\n"
+  ],
+  [
+   "case'pkCount':html=",
+   "case'pkCount':if(!participating){html=pkSpectator511()+timeBox();break}html=arena511()+"
+  ],
+  [
+   "case'memoryShow':html=",
+   "case'memoryShow':if(!participating){html=pkSpectator511()+timeBox();break}html="
+  ],
+  [
+   "case'pkPlay':html=",
+   "case'pkPlay':if(!participating){html=pkSpectator511()+timeBox()+`<div class=\"panel\" id=\"scores\">${scoreHTML()}</div>`;break}html="
+  ],
+  [
+   "case'tieResult':{let g=",
+   "case'tieResult':{if(!participating){html=pkSpectator511()+roundChoices58();break}let g="
+  ],
+  [
+   "case'roundResult':html=roundSummary58()+resultCard56(current()?.groups.find(g=>g.players.includes(s.me)))+roundChoices58();break;",
+   "case'roundResult':html=roundSummary58()+handover511()+roundPersonal511()+roundChoices58();break;"
+  ],
+  [
+   "<b>'+giftName(g.g)+'</b></div>').join('')",
+   "<b>'+giftName(g.g)+'</b><small>'+(g.auto?'自動配對・'+E(g.note):g.scores.length?'PK 勝出':'無人爭奪／直接配對')+'</small></div>').join('')"
+  ],
+  [
+   "pending().length?'第 '+(s.round+1)+' 輪・前往準備（'+pending().length+' 人）':'全員配對完成・進入機會與命運'",
+   "pending().length?'本輪禮物已交付・前往第 '+(s.round+1)+' 輪（'+pending().length+' 人）':'本輪禮物已交付・進入機會與命運'"
+  ],
+  [
+   "'結束命運卡・進入懲罰或拆禮物'",
+   "s.exchange?'實體禮物已交換・繼續':'保留目前禮物・繼續'"
+  ],
+  [
+   "<h3>交換結果</h3><p>",
+   "<h3>請現在交換實體禮物</h3><p>兩位玩家請互相交付目前手上的禮物，先不要拆開。</p><p>"
+  ],
+  [
+   "`請 ${name(i)} 拿取 ${name(g)} 購買的實體禮物。`",
+   "`請 ${name(i)} 拆開目前手上由 ${name(g)} 購買的實體禮物。`"
+  ],
+  [
+   "只有合法且願意交換的玩家會被抽選；多人願意則隨機抽一位，沒人願意就維持原樣。",
+   "所有其他玩家均可自由投票，即使交換後拿回自己的禮物也可以。多人願意則隨機抽一位，沒人願意就維持原樣。"
+  ],
+  [
+   "eligible=s.swapOptions.includes(s.me)",
+   "eligible=s.me!==owner"
+  ],
+  [
+   "if(g)cue(g.winner===s.me?'win':g.scores.length?'bad':'show')",
+   "if(g)cue(s.players[s.me].held!=null?'win':g.scores.length?'bad':'show')"
+  ],
+  [
+   "'尚未取得・下一輪再選'",
+   "'本組未取得・等待本輪結算'"
+  ],
+  [
+   "'。再接再厲，下一輪再努力！'",
+   "'。請等待本輪完整配對結果。'"
+  ],
+  [
+   "' 成功取得這份禮物，你仍可參加下一輪。'",
+   "' 成功取得這份禮物，請等待本輪結算。'"
+  ],
+  [
+   "function render(reset=false){",
+   "function giftArt511(v){\n const item=String(v?.item||''),desc=item+' '+String(v?.usage||'')+' '+String(v?.hint||'');\n const kinds=[\n [/保溫|水壺|水瓶|隨行杯|tumbler|bottle/i,'bottle','<rect x=\"94\" y=\"49\" width=\"72\" height=\"146\" rx=\"21\" fill=\"url(#metal511)\"/><rect x=\"98\" y=\"29\" width=\"64\" height=\"29\" rx=\"9\" fill=\"#253c48\"/><path d=\"M103 70v100\" stroke=\"#fff\" opacity=\".55\" stroke-width=\"7\" stroke-linecap=\"round\"/><ellipse cx=\"130\" cy=\"191\" rx=\"32\" ry=\"5\" fill=\"#30444c\" opacity=\".5\"/>'],\n [/馬克杯|咖啡杯|茶杯|杯子|mug/i,'mug','<path d=\"M167 86h17q32 0 28 32t-40 28\" fill=\"none\" stroke=\"#e8d6bb\" stroke-width=\"16\"/><path d=\"M75 70h102l-7 107q-2 15-43 15t-43-15z\" fill=\"url(#cream511)\"/><ellipse cx=\"126\" cy=\"71\" rx=\"51\" ry=\"13\" fill=\"#e9ddc5\"/><ellipse cx=\"126\" cy=\"72\" rx=\"41\" ry=\"8\" fill=\"#62442e\"/>'],\n [/耳機|headphone|earphone|airpods/i,'headphone','<path d=\"M70 129V103a60 60 0 0 1 120 0v26\" fill=\"none\" stroke=\"#263542\" stroke-width=\"17\"/><path d=\"M79 88a54 54 0 0 1 102 0\" fill=\"none\" stroke=\"#8da6b6\" stroke-width=\"5\"/><rect x=\"56\" y=\"111\" width=\"42\" height=\"70\" rx=\"18\" fill=\"url(#metal511)\"/><rect x=\"162\" y=\"111\" width=\"42\" height=\"70\" rx=\"18\" fill=\"url(#metal511)\"/><rect x=\"83\" y=\"116\" width=\"17\" height=\"59\" rx=\"8\" fill=\"#17232c\"/><rect x=\"160\" y=\"116\" width=\"17\" height=\"59\" rx=\"8\" fill=\"#17232c\"/>'],\n [/香水|香氛|擴香|perfume|fragrance/i,'perfume','<rect x=\"111\" y=\"32\" width=\"38\" height=\"35\" rx=\"4\" fill=\"url(#metal511)\"/><rect x=\"78\" y=\"64\" width=\"104\" height=\"129\" rx=\"17\" fill=\"url(#glass511)\" stroke=\"#fff3c9\" stroke-width=\"3\"/><rect x=\"88\" y=\"113\" width=\"84\" height=\"62\" rx=\"4\" fill=\"#e5ba79\" opacity=\".75\"/><rect x=\"98\" y=\"105\" width=\"64\" height=\"48\" rx=\"3\" fill=\"#fff4d8\"/><path d=\"M104 120h52m-44 9h36\" stroke=\"#a68a55\" stroke-width=\"2\"/>'],\n [/蠟燭|candle/i,'candle','<rect x=\"79\" y=\"84\" width=\"102\" height=\"109\" rx=\"13\" fill=\"url(#glass511)\"/><ellipse cx=\"130\" cy=\"85\" rx=\"50\" ry=\"11\" fill=\"#fff0c7\"/><path d=\"M130 85V72\" stroke=\"#493729\" stroke-width=\"3\"/><path d=\"M130 73q-19-14 0-42 19 28 0 42\" fill=\"#ffc35b\"/><rect x=\"96\" y=\"117\" width=\"68\" height=\"44\" rx=\"3\" fill=\"#f5e8cb\"/>'],\n [/喇叭|音響|speaker/i,'speaker','<rect x=\"57\" y=\"61\" width=\"146\" height=\"126\" rx=\"21\" fill=\"url(#metal511)\"/><rect x=\"66\" y=\"72\" width=\"128\" height=\"103\" rx=\"15\" fill=\"#26343d\"/><circle cx=\"130\" cy=\"123\" r=\"41\" fill=\"#111e26\" stroke=\"#6c8491\" stroke-width=\"3\"/><circle cx=\"130\" cy=\"123\" r=\"21\" fill=\"#536d7b\"/><circle cx=\"130\" cy=\"123\" r=\"9\" fill=\"#b8c7ca\"/>'],\n [/包包|背包|提袋|手提包|bag/i,'bag','<path d=\"M98 86V66a32 32 0 0 1 64 0v20\" fill=\"none\" stroke=\"#795037\" stroke-width=\"12\"/><path d=\"M69 81h122l17 110H52z\" fill=\"url(#cream511)\" stroke=\"#b58c60\" stroke-width=\"3\"/><path d=\"M76 103h108\" stroke=\"#a57b4f\" stroke-width=\"3\"/><rect x=\"116\" y=\"112\" width=\"28\" height=\"21\" rx=\"4\" fill=\"#b18b4c\"/>'],\n [/書|筆記本|日記|book|notebook/i,'book','<path d=\"M65 53l118 13 12 124-118-12z\" fill=\"#e8d9b8\"/><path d=\"M58 43l118 13 12 124-118-12z\" fill=\"url(#red511)\"/><path d=\"M70 46l12 124\" stroke=\"#e4b568\" stroke-width=\"5\"/><rect x=\"93\" y=\"76\" width=\"59\" height=\"43\" rx=\"3\" fill=\"#f5e1aa\" transform=\"rotate(6 122 98)\"/>'],\n [/玩偶|娃娃|抱枕|熊|plush|teddy/i,'plush','<g fill=\"url(#cream511)\" stroke=\"#c89d70\" stroke-width=\"2\"><circle cx=\"87\" cy=\"63\" r=\"24\"/><circle cx=\"173\" cy=\"63\" r=\"24\"/><ellipse cx=\"130\" cy=\"151\" rx=\"54\" ry=\"49\"/><ellipse cx=\"77\" cy=\"143\" rx=\"24\" ry=\"34\"/><ellipse cx=\"183\" cy=\"143\" rx=\"24\" ry=\"34\"/><circle cx=\"130\" cy=\"91\" r=\"55\"/><ellipse cx=\"101\" cy=\"188\" rx=\"25\" ry=\"19\"/><ellipse cx=\"159\" cy=\"188\" rx=\"25\" ry=\"19\"/></g><circle cx=\"111\" cy=\"87\" r=\"5\" fill=\"#342a24\"/><circle cx=\"149\" cy=\"87\" r=\"5\" fill=\"#342a24\"/><ellipse cx=\"130\" cy=\"106\" rx=\"22\" ry=\"15\" fill=\"#f6e3c5\"/><ellipse cx=\"130\" cy=\"101\" rx=\"8\" ry=\"5\" fill=\"#49382e\"/>'],\n [/巧克力|餅乾|甜點|糖果|零食|chocolate|cookie/i,'snack','<rect x=\"52\" y=\"55\" width=\"156\" height=\"135\" rx=\"9\" fill=\"url(#red511)\"/><rect x=\"63\" y=\"66\" width=\"134\" height=\"113\" rx=\"5\" fill=\"#f6e2ad\"/><g fill=\"#77503c\" stroke=\"#ad7954\" stroke-width=\"2\">'+Array.from({length:6},(_,i)=>'<rect x=\"'+(76+i%3*39)+'\" y=\"'+(81+Math.floor(i/3)*44)+'\" width=\"32\" height=\"35\" rx=\"5\"/>').join('')+'</g>'],\n [/鍵盤|keyboard/i,'keyboard','<path d=\"M48 80h164l14 94H34z\" fill=\"url(#metal511)\"/><g fill=\"#e5e9e7\">'+Array.from({length:32},(_,i)=>'<rect x=\"'+(49+i%8*20)+'\" y=\"'+(90+Math.floor(i/8)*19)+'\" width=\"16\" height=\"14\" rx=\"2\"/>').join('')+'</g>'],\n [/燈|lamp/i,'lamp','<path d=\"M130 93v88\" stroke=\"#c7aa72\" stroke-width=\"10\"/><ellipse cx=\"130\" cy=\"189\" rx=\"50\" ry=\"10\" fill=\"url(#metal511)\"/><path d=\"M100 43h60l35 72H65z\" fill=\"url(#cream511)\"/><ellipse cx=\"130\" cy=\"115\" rx=\"65\" ry=\"9\" fill=\"#f8d58b\"/>'],\n [/傘|umbrella/i,'umbrella','<path d=\"M130 38v144q0 20 18 20t18-18\" fill=\"none\" stroke=\"#bfc6c9\" stroke-width=\"6\"/><path d=\"M43 111Q49 39 130 38q81 1 87 73-22-20-44 0-22-20-43 0-22-20-44 0-22-20-43 0\" fill=\"url(#red511)\" stroke=\"#f0a5a7\" stroke-width=\"2\"/>']\n ];\n let k=kinds.find(x=>x[0].test(item))||kinds.find(x=>x[0].test(desc));let art=k?.[2]||'<path d=\"M62 85l68-34 68 34v91l-68 34-68-34z\" fill=\"url(#cream511)\" stroke=\"#c9a87b\" stroke-width=\"2\"/><path d=\"M62 85l68 35 68-35M130 120v90\" fill=\"none\" stroke=\"#a88c64\" stroke-width=\"3\"/><path d=\"M108 62l68 35v20l-68-35z\" fill=\"#b56a52\"/>';\n return '<svg class=\"productArt511\" viewBox=\"0 0 260 225\" role=\"img\" aria-label=\"'+E(item)+' 的示意插畫\" data-kind=\"'+(k?.[1]||'generic')+'\"><defs><linearGradient id=\"metal511\"><stop stop-color=\"#425866\"/><stop offset=\".35\" stop-color=\"#c9d5d9\"/><stop offset=\".7\" stop-color=\"#839da8\"/><stop offset=\"1\" stop-color=\"#344954\"/></linearGradient><linearGradient id=\"cream511\" x2=\"1\" y2=\"1\"><stop stop-color=\"#fff0d0\"/><stop offset=\"1\" stop-color=\"#b38b5c\"/></linearGradient><linearGradient id=\"glass511\" x2=\"1\" y2=\"1\"><stop stop-color=\"#fff2c9\"/><stop offset=\"1\" stop-color=\"#c78c4f\"/></linearGradient><linearGradient id=\"red511\" x2=\"1\" y2=\"1\"><stop stop-color=\"#d65c61\"/><stop offset=\"1\" stop-color=\"#6d263a\"/></linearGradient></defs><ellipse cx=\"130\" cy=\"210\" rx=\"89\" ry=\"10\" fill=\"#000\" opacity=\".24\"/>'+art+'</svg>';\n}\nfunction opening511(v){return '<section class=\"opening511\" aria-label=\"拆禮物動畫\"><div class=\"openingGlow511\"></div><div class=\"openingProduct511\">'+giftArt511(v)+'</div><div class=\"openingBox511\"><div class=\"openingLid511\"><i></i></div><div class=\"openingBase511\"><i></i></div></div><div class=\"burst511\" aria-hidden=\"true\">'+Array.from({length:24},(_,i)=>'<i style=\"--a:'+(i*15)+'deg;--c:'+['#ffd879','#ff667c','#8cf0b9','#fff5d0'][i%4]+';--dist:'+(90+i%4*18)+'px\"></i>').join('')+'</div></section><p class=\"artNote511\">依商品名稱及用途線索繪製的示意插畫，非實際商品照片。</p>';}\nfunction render(reset=false){"
+  ],
+  [
+   "+'<div class=\"hero\">🎉</div>'+box(`<h2>${E(s.players[g].gift.item)}</h2>",
+   "+opening511(s.players[g].gift)+box(`<h2 class=\"revealedTitle511\">${E(s.players[g].gift.item)}</h2>"
+  ],
+  [
+   "show('<div class=\"liveStage5\"><div id=\"actionFeedback57\"",
+   "show('<div class=\"liveStage5 '+(['pkReady','pkCount','memoryShow','pkPlay','tieResult'].includes(p)?participating?'battleStage511':held()!=null?'successStage511':'watchStage511':'')+'\"><div id=\"actionFeedback57\""
+  ],
+  [
+   "'本組順延・下輪再選'",
+   "'本組未取得・等待配對'"
+  ],
+  [
+   "'本組順延，請等待下一輪選禮。'",
+   "'請等待本輪完整配對結果。'"
+  ],
+  [
+   "let title=won?'搶奪成功！':g.winner==null?'本組未取得・等待配對':'禮物搶奪失敗'",
+   "let title=won?'搶奪成功！':g.winner==null?(state.phase==='roundResult'?'本輪未取得・下一輪再選':'本組未取得・等待配對'):'禮物搶奪失敗'"
+  ],
+  [
+   "let next=won?",
+   "let next=state.phase==='roundResult'&&!won?'你尚未取得禮物，請準備進入下一輪。':won?"
+  ],
+  [
+   "<p class=\"summaryCount58\">全場已配對 ",
+   "<p class=\"summaryCount58\">本輪配對已確定，請依名單交付實體禮物。<br>全場已配對 "
+  ],
+  [
+   "<div>選擇者：${x.players.map(name).join('、')}</div>",
+   "<div>${x.auto?'系統自動分配給：':'選擇者：'}${x.players.map(name).join('、')}</div>"
+  ]
+ ],
+ "public/index.html": [
+  [
+   "V5.10</title>",
+   "V5.11</title>"
+  ],
+  [
+   "V5.10 LIVE",
+   "V5.11 LIVE"
+  ],
+  [
+   "/app.js?v=5.10",
+   "/app.js?v=5.11"
+  ],
+  [
+   "href=\"/style.css\"",
+   "href=\"/style.css?v=5.11\""
+  ]
+ ]
+};
+ for(const [file,changes] of Object.entries(changes511)){const fp=path.join(root,file);let s=fs.readFileSync(fp,"utf8");for(const [a,b] of changes){if(!s.includes(a))throw Error("V5.11 missing target "+file+" "+a.slice(0,80));s=s.replace(a,()=>b)}fs.writeFileSync(fp,s)}
+ fs.appendFileSync(path.join(root,"public/style.css"),"\n/* V5.11 role-specific stages and animated reveal */\n.mealDone511{padding:16px;background:#dce8cc;color:#163e2c;border-radius:12px;text-align:center}.mealDone511 strong{font-size:23px}.mealDone511 p{color:#163e2c;font-size:17px!important;margin:8px 0 0}.giftTile.ownTile511{filter:grayscale(1);background:#454b4d!important;border-color:#a4a8a8!important;color:#fff!important;opacity:.88}.giftTile.ownTile511 .selectedLabel5{color:#fff;background:#303536;padding:5px;border-radius:6px}.giftTile.ownTile511:not(:disabled){cursor:pointer}.direct511,.spectator511{border-radius:18px;padding:22px 16px;text-align:center;overflow-wrap:anywhere}.direct511{background:linear-gradient(145deg,#f5e8b5,#c8e4c9);color:#143b2a;border:2px solid #ffebad;box-shadow:0 12px 28px #0004}.direct511 h2,.direct511 p,.direct511 .chapter,.direct511 strong{color:#143b2a}.direct511 h2{font-size:32px}.direct511 strong{display:block;font-size:27px;line-height:1.25}.directMark511{margin:0 auto 10px;border-radius:50%;background:#236e48;color:white;width:64px;height:64px;font-size:44px;line-height:64px}.spectator511{background:#27394b;border:1px solid #8caccb;color:#e8f1ff}.spectator511 h2{color:#e8f1ff;font-size:26px}.spectator511 strong{font-size:23px}.spectator511 p,.spectator511 .chapter{color:#d1e1f5}.successStage511{background:#193e30;border:1px solid #a7d7a5;border-radius:18px;padding:12px}.watchStage511{background:#1e3042;border:1px solid #688bab;border-radius:18px;padding:12px}.battleStage511{background:radial-gradient(ellipse at 50% 5%,#782a46,#1b2038 60%,#171e30);border:1px solid #ed6b81;border-radius:18px;padding:12px}.battleStage511 .panel{background:#272b45;border-color:#a65a70}.battleStage511 .chapter{color:#ffc1a5}.arena511{position:relative;overflow:hidden;isolation:isolate;background:linear-gradient(115deg,#982e4d,#261b38 48%,#164d80);border:1px solid #ff9b9b;border-radius:14px;text-align:center;padding:22px 10px;min-height:150px}.arenaKicker511{font-size:13px;letter-spacing:3px;color:#ffe4b1;font-weight:900}.arenaNames511{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;margin:22px 0}.fighter511{font-size:clamp(22px,6vw,32px);line-height:1.15;overflow-wrap:anywhere;max-width:100%;color:white;text-shadow:0 0 14px #ff688a;animation:fighter511 .65s both;animation-delay:calc(var(--fighter)*.12s)}.versus511{font-size:26px;font-weight:1000;font-style:italic;color:#ffda79;text-shadow:0 0 12px #ff5b36;animation:vs511 1.5s ease-in-out infinite}.arenaTarget511{font-size:18px;font-weight:800;color:#ffe2b0}.arenaPulse511{position:absolute;inset:0;z-index:-1;background:repeating-linear-gradient(125deg,transparent 0 28px,#fff1 29px 31px,transparent 32px 54px);animation:arena511 2s linear infinite;pointer-events:none}.handover511{background:#e8cf90;color:#203d2b;border-radius:14px;padding:16px;margin:14px 0}.handover511 h2,.handover511 p{color:#203d2b}.handover511 h2{font-size:25px}.roundPair58 small{font-size:15px;color:#395b47}.opening511{height:300px;position:relative;overflow:hidden;isolation:isolate;background:radial-gradient(ellipse at 50% 60%,#72552e,#183b32 56%,#0b2420);border:1px solid #d8b66b;border-radius:18px;margin:14px 0 6px}.openingGlow511{position:absolute;inset:0;background:radial-gradient(circle,#fff6bd99,transparent 65%);opacity:0;animation:glow511 2.5s forwards}.openingProduct511{position:absolute;inset:12px 18px 32px;display:flex;align-items:center;justify-content:center;opacity:0;animation:product511 2.5s cubic-bezier(.2,.7,.2,1) forwards}.productArt511{width:min(100%,260px);height:auto;max-height:100%;filter:drop-shadow(0 12px 8px #0006)}.openingBox511{position:absolute;width:146px;height:126px;left:50%;top:50%;transform:translate(-50%,-35%);animation:shakeBox511 .7s ease-in-out both}.openingBase511,.openingLid511{position:absolute;background:linear-gradient(120deg,#d85b64,#78293d);box-shadow:inset 0 0 0 2px #f59a9b,0 8px 16px #0005;border-radius:6px;overflow:hidden}.openingBase511{width:138px;height:94px;left:4px;top:32px;animation:base511 2.5s forwards}.openingLid511{width:156px;height:36px;left:-5px;top:4px;z-index:2;animation:lid511 2.5s forwards}.openingBase511 i,.openingLid511 i{position:absolute;left:42%;width:16%;height:100%;background:linear-gradient(90deg,#d39c39,#ffe6a0,#d39c39)}.openingLid511:before{content:'';position:absolute;left:0;right:0;top:40%;height:24%;background:#e5b95d}.burst511{position:absolute;left:50%;top:48%;pointer-events:none}.burst511 i{position:absolute;width:9px;height:15px;border-radius:2px;background:var(--c);opacity:0;animation:burst511 1.45s .7s ease-out both}.artNote511{font-size:13px!important;text-align:center;color:#d9d5bc}.revealedTitle511{font-size:30px!important;overflow-wrap:anywhere;animation:title511 2.5s both}@keyframes fighter511{from{opacity:0;transform:translateY(18px) scale(.8)}to{opacity:1;transform:none}}@keyframes vs511{50%{transform:scale(1.15)}}@keyframes arena511{to{background-position:108px 0}}@keyframes shakeBox511{0%,100%{transform:translate(-50%,-35%) rotate(0)}25%{transform:translate(-50%,-35%) rotate(-6deg)}75%{transform:translate(-50%,-35%) rotate(6deg)}}@keyframes lid511{0%,28%{transform:none;opacity:1}60%{transform:translate(90px,-130px) rotate(45deg);opacity:.9}85%,100%{transform:translate(140px,-180px) rotate(65deg);opacity:0}}@keyframes base511{0%,34%{opacity:1;transform:none}80%,100%{opacity:0;transform:translateY(130px) scale(.7)}}@keyframes product511{0%,34%{opacity:0;transform:translateY(70px) scale(.25)}62%{opacity:1;transform:translateY(-10px) scale(1.08)}100%{opacity:1;transform:none}}@keyframes glow511{0%,28%{opacity:0}45%{opacity:1}100%{opacity:.5}}@keyframes burst511{0%{opacity:0;transform:rotate(var(--a)) translateY(0)}15%{opacity:1}100%{opacity:0;transform:rotate(var(--a)) translateY(calc(-1 * var(--dist))) rotate(180deg)}}@keyframes title511{0%,35%{opacity:0;transform:translateY(8px)}70%,100%{opacity:1;transform:none}}@media(prefers-reduced-motion:reduce){.arena511 *,.opening511 *,.revealedTitle511{animation:none!important}.openingProduct511,.openingGlow511{opacity:1}.openingBox511,.burst511{display:none}.revealedTitle511{opacity:1}}\n");
+ console.log("V5.11 role-specific PK, unique matching, destiny swaps and animated opening installed");
+}
