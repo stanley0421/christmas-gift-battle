@@ -1067,3 +1067,89 @@ for(const [f,rs] of Object.entries(ops513)){const fp=path.join(root,f);let s=fs.
 fs.appendFileSync(path.join(root,"public/style.css"),"\n/* V5.13 eight-leg PK */\n.cupSteps513{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:12px 0}.cupSteps513 span{border:1px solid #ffffff30;border-radius:9px;text-align:center;padding:7px 2px;color:#c0b9cf;font-size:19px;font-weight:800}.cupSteps513 small{display:block;font-size:12px;white-space:nowrap}.cupSteps513 .active513{color:#24172d;background:#ffdc84;border-color:#ffdc84;box-shadow:0 0 16px #ffcf6655}.cupSteps513 .done513{color:#a3f1b5;background:#284e42}.quiz513{border:2px solid #dca76a;border-radius:20px;background:linear-gradient(135deg,#31223d,#542735);padding:16px;margin:12px 0}.quiz513 h2{font-size:clamp(24px,6vw,34px);color:#fff1cb;line-height:1.4;overflow-wrap:anywhere}.quizOptions513{display:grid;grid-template-columns:1fr 1fr;gap:9px}.quizOptions513 button{display:flex;align-items:center;gap:8px;justify-content:flex-start;min-height:65px;white-space:normal;text-align:left;line-height:1.35;font-size:19px;background:#f9ead0;color:#241b2b;border:2px solid #ffdb8b;overflow-wrap:anywhere}.quizOptions513 button span{font-size:14px;background:#35273d;color:white;padding:4px 7px;border-radius:6px;flex:none}.quizOptions513 button.chosen513{background:#8ee8a7;color:#172c20;opacity:1}.quiz513 p{margin:10px 0;color:#ffe5b8}.cupReport513{background:#30283b;border:2px solid #d8b16c;padding:15px;border-radius:18px;margin:16px 0;color:#fff0d0}.cupReport513 h2{color:#ffe1a2;font-size:25px}.cupWinner513{background:#f6d784;color:#2b2030;padding:14px;font-size:24px;font-weight:900;border-radius:12px;margin:10px 0;text-align:center}.cupReport513 summary{font-weight:800;padding:10px 0;cursor:pointer}.cupRanks513 div{display:flex;justify-content:space-between;gap:8px;padding:10px;border-bottom:1px solid #ffffff25;font-size:20px}.cupQuestion513{border-top:1px solid #ffffff35;padding:12px 0}.cupQuestion513 h3{font-size:19px;color:#ffdf99;margin:5px 0}.cupQuestion513 p{margin:6px 0}.cupAnswer513{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:8px 0;border-bottom:1px solid #ffffff1f}.cupAnswer513 b{text-align:right}.right513{color:#a5f4b4}.wrong513{color:#ffb5b5}.cupAnswer513 small{color:#e0d0e5}.cupReport513 details{margin:8px 0}\n");
 console.log("V5.13 eight-stage score cup installed");
 }
+// V5.14 paced fifteen-second quiz with shared results
+{
+const ops514={
+ "server.js": [
+  [
+   "function advanceCup513(r,now){let b=r.battle,c=b.cup513;if(!c)return finishPK(r,now);\n if(c.step===-1){const max=b.mode===1?600:b.mode===2?500:2500;for(const i of b.ids){c.mini[i]={raw:b.scores[i]||0,score:Math.min(1000,Math.round(1000*(b.scores[i]||0)/max))};c.total[i]=c.mini[i].score;} }\n else{for(const i of b.ids){let a=c.answers[i][c.step];if(!a)c.answers[i][c.step]=a={index:null,ms:null,score:0};c.total[i]+=a.score;}}\n c.step++;b.scores={...c.total};if(c.step>=c.questions.length)return finishPK(r,now);stage(r,'pkPlay',5000,now);\n}\n",
+   "const QUIZ_MS514=15000;\nfunction advanceCup513(r,now){let b=r.battle,c=b.cup513;if(!c)return finishPK(r,now);\n if(c.step===-1){const max=b.mode===1?600:b.mode===2?500:2500;for(const i of b.ids){c.mini[i]={raw:b.scores[i]||0,score:Math.min(1000,Math.round(1000*(b.scores[i]||0)/max))};c.total[i]=c.mini[i].score;} }\n else{for(const i of b.ids){let a=c.answers[i][c.step];if(!a)c.answers[i][c.step]=a={index:null,ms:null,score:0};c.total[i]+=a.score;}}\n b.scores={...c.total};stage(r,'cupReview514',0,now);\n}\nfunction nextCup514(r,now){let c=r.battle.cup513;check(c&&c.step<c.questions.length,'本場已結束');c.step++;if(c.step>=c.questions.length)return finishPK(r,now);stage(r,'pkPlay',QUIZ_MS514,now);}\n"
+  ],
+  [
+   "1000*(1-ms/5000))):0};}",
+   "1000*(1-ms/QUIZ_MS514))):0};if(b.ids.every(j=>c.answers[j][c.step]!=null))advanceCup513(r,now);}"
+  ],
+  [
+   "count:b.ids.filter(j=>c.answers[j][c.step]!=null).length}:{})};}",
+   "count:b.ids.filter(j=>c.answers[j][c.step]!=null).length,...(r.phase==='cupReview514'?{correct:q.answer,results:b.ids.map(j=>({i:j,...c.answers[j][c.step]}))}:{})}:{})};}"
+  ],
+  [
+   "case'quiz513':phase('pkPlay');answerCup513(r,i,d,now);break;",
+   "case'cupNext514':h();phase('cupReview514');nextCup514(r,now);break;case'quiz513':phase('pkPlay');answerCup513(r,i,d,now);break;"
+  ],
+  [
+   "active=['pkReady','pkCount','memoryShow','pkPlay','tieResult'].includes(r.phase)",
+   "active=['pkReady','pkCount','memoryShow','pkPlay','tieResult','cupReview514'].includes(r.phase)"
+  ],
+  [
+   "version:'5.13'",
+   "version:'5.14'"
+  ]
+ ],
+ "public/app.js": [
+  [
+   "各限時5秒。",
+   "各限時15秒。"
+  ],
+  [
+   "作答後鎖定，答案與完整積分在 PK 結束後公布。",
+   "作答後鎖定。所有參賽者完成或時間到，即公布正確答案、每人本題得分與累積排名。由主辦人手動開啟下一題，不會自動跳題。"
+  ],
+  [
+   "已鎖定答案・等待本關結束",
+   "已鎖定答案・等待其他參賽者或倒數結束"
+  ],
+  [
+   "目前累積積分（本題結束後更新）",
+   "目前累積積分（答案公布時更新）"
+  ],
+  [
+   "function cupReport513(g){",
+   "function cupReview514(){let b=state.battle,q=b.cup513,mini=q.step<0;let ranked=b.ids.slice().sort((a,z)=>(b.scores[z]||0)-(b.scores[a]||0));let rank=ranked.map((i,k)=>{let pos=ranked.findIndex(j=>b.scores[j]===b.scores[i])+1;return '<div class=\"rankRow514\"><strong>第 '+pos+' 名　'+name(i)+(i===state.me?'（你）':'')+'</strong><b>'+b.scores[i]+' 分</b></div>'}).join('');let detail=mini?b.ids.map(i=>'<div class=\"cupAnswer513\"><strong>'+name(i)+'</strong><span>原始 '+q.mini[i].raw+' 分</span><b>+'+q.mini[i].score+' 分</b></div>').join(''):q.results.map(a=>'<div class=\"cupAnswer513\"><strong>'+name(a.i)+(a.i===state.me?'（你）':'')+'</strong><span class=\"'+(a.index===q.correct&&q.correct>=0?'right513':'wrong513')+'\">'+(a.index==null?'未作答':E(q.options[a.index]))+'</span><small>'+(a.ms==null?'逾時':(a.ms/1000).toFixed(2)+' 秒')+'</small><b>+'+a.score+' 分</b></div>').join('');return heading('ROUND '+state.round+' · '+(q.step+2)+' / 8',mini?'小遊戲結算':'答案公布｜'+E(q.cat),'爭奪 '+giftName(b.g))+cupProgress513(q.step+1)+'<section class=\"review514\"><h2>'+(mini?'小遊戲已結束':E(q.prompt))+'</h2>'+(!mini?'<div class=\"correct514\"><small>正確答案</small><strong>'+E(q.options[q.correct]??'本題不計分')+'</strong></div>':'')+'<h3>'+(mini?'小遊戲得分':'本題每位玩家的答案與得分')+'</h3>'+detail+'</section><section class=\"ranking514\"><h2>目前積分排名</h2>'+rank+'</section><p class=\"wait514\">本頁不限時。'+(state.host?'請確認大家看完答案及排名，再開啟下一步。':'等待主辦人開啟'+(q.step===6?'最終 PK 結果':'下一題')+'。')+'</p>'}\nfunction cupReport513(g){"
+  ],
+  [
+   "if(s.phase==='pkPlay')k+=':cup'+(s.battle?.cup513?.step??-1);",
+   "if(s.phase==='pkPlay'||s.phase==='cupReview514')k+=':cup'+(s.battle?.cup513?.step??-1);"
+  ],
+  [
+   "switch(s.phase){case'exhibit':return button('roundStart'",
+   "switch(s.phase){case'cupReview514':{let step=s.battle.cup513.step;return button('cupNext514',step===6?'公布最終 PK 結果':step===-1?'開始第 1 題｜算術':'開始下一題｜'+cupCats513[step+2])}case'exhibit':return button('roundStart'"
+  ],
+  [
+   "case'pkPlay':if(b.cup513?.step>=0)",
+   "case'cupReview514':html=cupReview514();break;case'pkPlay':if(b.cup513?.step>=0)"
+  ]
+ ],
+ "public/index.html": [
+  [
+   "V5.13",
+   "V5.14"
+  ],
+  [
+   "V5.13",
+   "V5.14"
+  ],
+  [
+   "/app.js?v=5.13",
+   "/app.js?v=5.14"
+  ],
+  [
+   "/style.css?v=5.13",
+   "/style.css?v=5.14"
+  ]
+ ]
+};
+for(const [f,rs] of Object.entries(ops514)){const fp=path.join(root,f);let s=fs.readFileSync(fp,"utf8");for(const [a,b] of rs){if(!s.includes(a))throw Error("V5.14 patch target missing: "+f+" "+a.slice(0,70));s=s.replace(a,()=>b)}fs.writeFileSync(fp,s)}
+fs.appendFileSync(path.join(root,"public/style.css"),"\n/* V5.14 manual quiz intermission */\n.review514,.ranking514{background:#2c3044;border:2px solid #c9ad71;border-radius:18px;padding:16px;margin:14px 0;color:#fff0ce}.review514 h2,.ranking514 h2{font-size:26px;color:#ffe4aa;overflow-wrap:anywhere}.correct514{background:#c8edc7;color:#143926;text-align:center;border-radius:14px;padding:14px;margin:12px 0}.correct514 small,.correct514 strong{display:block}.correct514 strong{font-size:clamp(28px,7vw,40px);overflow-wrap:anywhere}.rankRow514{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:13px 5px;font-size:20px;border-bottom:1px solid #ffffff25;overflow-wrap:anywhere}.rankRow514:first-of-type{background:#eed393;color:#342715;border-radius:10px;padding:12px}.rankRow514 b{white-space:nowrap}.wait514{text-align:center;font-weight:bold;color:#ffe3a8;font-size:18px}.review514 .cupAnswer513{font-size:18px}.hostControls55 button[data-act=\"cupNext514\"]{background:#f5d88b;color:#302316;min-height:58px;font-size:21px}\n");
+console.log("V5.14 fifteen-second quiz, per-question results and host pacing installed");
+}
