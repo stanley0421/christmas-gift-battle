@@ -1153,3 +1153,109 @@ for(const [f,rs] of Object.entries(ops514)){const fp=path.join(root,f);let s=fs.
 fs.appendFileSync(path.join(root,"public/style.css"),"\n/* V5.14 manual quiz intermission */\n.review514,.ranking514{background:#2c3044;border:2px solid #c9ad71;border-radius:18px;padding:16px;margin:14px 0;color:#fff0ce}.review514 h2,.ranking514 h2{font-size:26px;color:#ffe4aa;overflow-wrap:anywhere}.correct514{background:#c8edc7;color:#143926;text-align:center;border-radius:14px;padding:14px;margin:12px 0}.correct514 small,.correct514 strong{display:block}.correct514 strong{font-size:clamp(28px,7vw,40px);overflow-wrap:anywhere}.rankRow514{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:13px 5px;font-size:20px;border-bottom:1px solid #ffffff25;overflow-wrap:anywhere}.rankRow514:first-of-type{background:#eed393;color:#342715;border-radius:10px;padding:12px}.rankRow514 b{white-space:nowrap}.wait514{text-align:center;font-weight:bold;color:#ffe3a8;font-size:18px}.review514 .cupAnswer513{font-size:18px}.hostControls55 button[data-act=\"cupNext514\"]{background:#f5d88b;color:#302316;min-height:58px;font-size:21px}\n");
 console.log("V5.14 fifteen-second quiz, per-question results and host pacing installed");
 }
+// V5.15 independent round and physical handover stages
+{
+const ops515={
+ "server.js": [
+  [
+   "let list=r.phase==='roundResult'?",
+   "let list=r.phase==='roundHandover515'?"
+  ],
+  [
+   ":r.phase==='fateResult'&&r.exchange?",
+   ":r.phase==='fateHandover515'&&r.exchange?"
+  ],
+  [
+   "if(p==='roundResult'||p==='fateResult')r.handover512=",
+   "if(p==='roundHandover515'||p==='fateHandover515')r.handover512="
+  ],
+  [
+   "case'handoverAck':phase('roundResult','fateResult');",
+   "case'handoverAck':phase('roundHandover515','fateHandover515');"
+  ],
+  [
+   "phase('selectionResults','groupResult','roundResult','tieResult','fateResult','penaltyResult','openedGift');",
+   "phase('selectionResults','groupResult','roundResult','roundHandover515','tieResult','fateResult','fateHandover515','penaltyResult','openedGift');"
+  ],
+  [
+   "if(r.phase==='roundResult'||r.phase==='fateResult')check(handover512(r).done,'等待本輪收禮者確認實體禮物已到手');",
+   "if(r.phase==='roundResult'){stage(r,'roundHandover515',0,now);break}if(r.phase==='fateResult'&&r.exchange){stage(r,'fateHandover515',0,now);break}if(r.phase==='roundHandover515'||r.phase==='fateHandover515')check(handover512(r).done,'等待本輪收禮者確認實體禮物已到手');"
+  ],
+  [
+   "else if(r.phase==='roundResult'){if(pending(r).length)",
+   "else if(r.phase==='roundHandover515'){if(pending(r).length)"
+  ],
+  [
+   "version:'5.14'",
+   "version:'5.15'"
+  ]
+ ],
+ "public/app.js": [
+  [
+   "case'roundResult':return reviewButton57(pending().length?'本輪禮物已交付・前往第 '+(s.round+1)+' 輪（'+pending().length+' 人）':'本輪禮物已交付・進入機會與命運');",
+   "case'roundResult':return reviewButton57('確認本輪結果・開始交換禮物');case'roundHandover515':return reviewButton57(pending().length?'交付完成・前往第 '+(s.round+1)+' 輪':'交付完成・進入機會與命運');"
+  ],
+  [
+   "case'fateResult':return reviewButton57(s.exchange?'實體禮物已交換・繼續':'保留目前禮物・繼續');",
+   "case'fateResult':return reviewButton57(s.exchange?'確認交換結果・開始交付':'保留目前禮物・繼續');case'fateHandover515':return reviewButton57('交付完成・繼續');"
+  ],
+  [
+   "let handoverWait=['roundResult','fateResult'].includes(state.phase)",
+   "let handoverWait=['roundHandover515','fateHandover515'].includes(state.phase)"
+  ],
+  [
+   "['roundResult','reveal','openedGift','end'].includes(state.phase)",
+   "['roundResult','roundHandover515','fateResult','fateHandover515','reveal','openedGift','end'].includes(state.phase)"
+  ],
+  [
+   "本輪配對已確定，請依名單交付實體禮物。<br>全場已配對 ",
+   "全場已配對 "
+  ],
+  [
+   "不用再搶禮，接下來是機會與命運卡。",
+   "配對已完成。確認結果後，下一頁交付禮物。"
+  ],
+  [
+   "case'roundResult':html=handoverPanel512()+roundSummary58()+cupReports513(current()?.groups||[])+roundPersonal511()+roundChoices58();break;",
+   "case'roundResult':html=roundSummary58()+'<p class=\"next515\">'+(s.host?'確認名單後，開啟實體禮物交付頁。':'等待主持人開啟實體禮物交付頁。')+'</p>'+roundChoices58()+((current()?.groups||[]).some(g=>g.scores?.some(x=>x.cup513))?'<details class=\"panel\"><summary>查看本輪 PK 答題與積分明細</summary>'+cupReports513(current().groups)+'</details>':'');break;case'roundHandover515':case'fateHandover515':html=handoverPanel512();break;"
+  ],
+  [
+   "case'fateResult':html=heading('CHAPTER 05',s.exchange?'命運逆轉！':'命運維持原樣',s.exchange?name(s.exchange.i)+' 與 '+name(s.exchange.j)+' 交換禮物。':'本次未交換。')+handoverPanel512()+(s.exchange?box('<h3>請現在交換實體禮物</h3><p>兩位玩家請互相交付目前手上的禮物，先不要拆開。</p><p>'+name(s.exchange.i)+'：'+giftName(s.exchange.before[0])+' → '+giftName(s.players[s.exchange.i].held)+'</p><p>'+name(s.exchange.j)+'：'+giftName(s.exchange.before[1])+' → '+giftName(s.players[s.exchange.j].held)+'</p>'):'')+ownLive()+box(matchRows())+watch();break;\n",
+   "case'fateResult':html=heading('CHAPTER 05',s.exchange?'交換結果':'保留目前禮物',s.exchange?name(s.exchange.i)+' 與 '+name(s.exchange.j)+' 交換禮物。':'本次未交換。')+box(matchRows())+(s.exchange?'<p class=\"next515\">等待主持人開啟實體禮物交付頁。</p>':watch());break;\n"
+  ],
+  [
+   "if(p==='roundResult'||p==='fateResult'){if(JSON.stringify(old.handover)!==JSON.stringify(state.handover))render();return}",
+   "if(p==='roundHandover515'||p==='fateHandover515'){if(JSON.stringify(old.handover)!==JSON.stringify(state.handover))render();return}"
+  ],
+  [
+   "<div class=\"chapter\">實體交付・請暫停遊戲</div><h2>現在交換實體禮物！</h2><p>依照名單，將包裝完整的禮物交給收禮者。先不要拆開。</p>",
+   "<div class=\"chapter\">'+(state.phase==='roundHandover515'?'ROUND '+state.round:'機會與命運')+' · 禮物交付</div><h2>現在交換實體禮物！</h2><p>依照下方名單交付，先不要拆開。</p>"
+  ],
+  [
+   "+' 人確認已拿到實體禮物</p>'",
+   "+' 人已領取</p>'"
+  ]
+ ],
+ "public/index.html": [
+  [
+   "<title>聖誕禮物大亂鬥 V5.14</title>",
+   "<title>聖誕禮物大亂鬥 V5.15</title>"
+  ],
+  [
+   "V5.14 LIVE",
+   "V5.15 LIVE"
+  ],
+  [
+   "/app.js?v=5.14",
+   "/app.js?v=5.15"
+  ],
+  [
+   "/style.css?v=5.14",
+   "/style.css?v=5.15"
+  ]
+ ]
+};
+for(const [f,rs] of Object.entries(ops515)){const fp=path.join(root,f);let s=fs.readFileSync(fp,"utf8");for(const [a,b] of rs){if(!s.includes(a))throw Error("V5.15 patch target missing: "+f+" "+a.slice(0,70));s=s.replace(a,()=>b)}fs.writeFileSync(fp,s)}
+fs.appendFileSync(path.join(root,"public/style.css"),"\n/* V5.15 separate round results and physical handover */\n.next515{font-size:18px;text-align:center;color:#ffe3a8;padding:12px;line-height:1.5}.handover512 .chapter{text-align:center}.handover512 .transfer512{border:1px solid #f2cd8055;background:#342b20}.handover512 .transfer512 strong{font-size:clamp(24px,6vw,31px)}.handover512 .transfer512 small{font-weight:700}.roundSummary58 .roundPending58:has(.pendingNames58){background:#482e31}.roundSummary58 .roundPending58:not(:has(.pendingNames58)){background:#234438;border-color:#a4d0aa}.roundSummary58 .roundPending58:not(:has(.pendingNames58)) h3{color:#d9f6d8}\n");
+console.log("V5.15 independent round and physical handover stages installed");
+}
