@@ -1259,3 +1259,153 @@ for(const [f,rs] of Object.entries(ops515)){const fp=path.join(root,f);let s=fs.
 fs.appendFileSync(path.join(root,"public/style.css"),"\n/* V5.15 separate round results and physical handover */\n.next515{font-size:18px;text-align:center;color:#ffe3a8;padding:12px;line-height:1.5}.handover512 .chapter{text-align:center}.handover512 .transfer512{border:1px solid #f2cd8055;background:#342b20}.handover512 .transfer512 strong{font-size:clamp(24px,6vw,31px)}.handover512 .transfer512 small{font-weight:700}.roundSummary58 .roundPending58:has(.pendingNames58){background:#482e31}.roundSummary58 .roundPending58:not(:has(.pendingNames58)){background:#234438;border-color:#a4d0aa}.roundSummary58 .roundPending58:not(:has(.pendingNames58)) h3{color:#d9f6d8}\n");
 console.log("V5.15 independent round and physical handover stages installed");
 }
+// V5.16 player-only invitation and immediate mini-game expiry lock
+{
+const ops516={
+ "public/app.js": [
+  [
+   "let roomParam=new URL(location.href).searchParams.get('room')?.toUpperCase()||'',retryAfter=0,blocked=false;",
+   "let roomParam=new URL(location.href).searchParams.get('room')?.toUpperCase()||'',retryAfter=0,blocked=false;\nlet inviteOnly516=!!roomParam&&(new URL(location.href).searchParams.get('join')==='1'||loadSession(roomParam)?.host!==true);\nfunction roomNav516(){const player=inviteOnly516||!!(state&&!state.host);$('adminRoom516').hidden=player;$('playerRoom516').hidden=!player||!session;}\n$('leavePlayer516').onclick=()=>{if(window.confirm('返回本房間加入頁？你的遊戲身分與進度會保留。'))goHome()};\n"
+  ],
+  [
+   "u.searchParams.set('room',code);u.searchParams.delete('home')",
+   "u.searchParams.set('room',code);u.searchParams.delete('home');if(inviteOnly516)u.searchParams.set('join','1');else u.searchParams.delete('join')"
+  ],
+  [
+   "u.searchParams.delete('room');u.searchParams.set('home','1')",
+   "u.searchParams.delete('room');u.searchParams.delete('join');u.searchParams.set('home','1')"
+  ],
+  [
+   "function resumeScreen(msg='正在找回你的遊戲進度…'){stage='home';",
+   "function resumeScreen(msg='正在找回你的遊戲進度…'){roomNav516();stage='home';"
+  ],
+  [
+   "button('otherRoom','返回首頁・其他房間',true)",
+   "button('otherRoom',inviteOnly516?'返回本房間加入頁':'返回首頁・其他房間',true)"
+  ],
+  [
+   "function goHome(){session=null;state=null;",
+   "function goHome(){const inviteRoom=inviteOnly516?(session?.code||roomParam):'';session=null;state=null;"
+  ],
+  [
+   "setHomeMode(true);setRoomURL(null);$('connection')",
+   "setHomeMode(true);if(inviteRoom){roomParam=inviteRoom;try{let u=new URL(location.href);u.search='?room='+encodeURIComponent(inviteRoom)+'&join=1&home=1';window.history.replaceState(null,'',u.href)}catch{}}else setRoomURL(null);$('connection')"
+  ],
+  [
+   "function home(){stage='home';state=null;key='';",
+   "function home(){stage='home';state=null;key='';roomNav516();"
+  ],
+  [
+   "let old=lastSession();show(`",
+   "if(inviteOnly516){show(`<div class=\"hero\">🎄</div>${heading('2026 · PLAYER INVITATION','加入聖誕交換禮物','你已收到主持人的邀請，輸入暱稱即可加入遊戲。')}${box('<label for=\"room\">邀請房間</label><input id=\"room\" readonly value=\"'+E(roomParam)+'\"><label for=\"nick\">你的暱稱</label><input id=\"nick\" maxlength=\"16\" autocomplete=\"nickname\" placeholder=\"輸入暱稱\">'+button('join',loadSession(roomParam)?'繼續我的遊戲':'加入遊戲'))}${box('<details><summary>已加入過？使用個人恢復碼</summary><input id=\"recovery\" placeholder=\"貼上個人恢復碼\" autocomplete=\"off\">'+button('recover','恢復遊戲',true)+'</details>')}`,true);return}let old=lastSession();show(`"
+  ],
+  [
+   "async function enter(a){if(sending||polling)return;",
+   "async function enter(a){if(sending||polling||(inviteOnly516&&a==='create'))return;"
+  ],
+  [
+   "if(a==='recover'){let t=",
+   "if(a==='recover'){roomParam=code;inviteOnly516=true;let t="
+  ],
+  [
+   "if(!/^[A-F0-9]{10}$/.test(code))throw Error('請輸入10位房間代碼');let old=",
+   "if(!/^[A-F0-9]{10}$/.test(code))throw Error('請輸入10位房間代碼');roomParam=code;inviteOnly516=true;let old="
+  ],
+  [
+   "state=s;offset=s.now-Date.now();",
+   "state=s;roomParam=s.code;if(session&&(session.host!==s.host||inviteOnly516===s.host)){session.host=s.host;inviteOnly516=!s.host;saveSession()}offset=s.now-Date.now();"
+  ],
+  [
+   "function nav(){if(!state)return;",
+   "function nav(){if(!state)return;roomNav516();"
+  ],
+  [
+   "share.search='?room='+s.code;",
+   "share.search='?room='+s.code+'&join=1';share.hash='';"
+  ],
+  [
+   "+button('otherRoom','返回首頁・其他房間',true);break;",
+   "+button('otherRoom',s.host?'返回首頁・其他房間':'返回本房間加入頁',true);break;"
+  ],
+  [
+   "roomParam='';setHomeMode(true);try{const u=new URL(location.href);u.searchParams.delete('reset');",
+   "roomParam='';inviteOnly516=false;setHomeMode(true);try{const u=new URL(location.href);u.searchParams.delete('reset');u.searchParams.delete('join');"
+  ],
+  [
+   "||homeMode();session=explicitHome?null:roomParam?loadSession(roomParam):lastSession();if(explicitHome){roomParam='';}",
+   "||(!inviteOnly516&&homeMode());session=explicitHome?null:roomParam?loadSession(roomParam):lastSession();if(explicitHome&&!inviteOnly516){roomParam='';}"
+  ],
+  [
+   "session=explicitHome?null:roomParam?loadSession(roomParam):lastSession();if(explicitHome",
+   "session=explicitHome?null:roomParam?loadSession(roomParam):lastSession();if(session&&session.host!==true){inviteOnly516=true;roomParam=session.code}if(explicitHome"
+  ],
+  [
+   "function clockUpdate(){if(!state)return;",
+   "const miniActions516=new Set(['tap','mem','undo','memory','precision','puzzle512']);\nlet miniLock516='';\nfunction miniExpired516(){if(state?.phase!=='pkPlay'||(state.battle?.cup513?.step??-1)!==-1||!state.end)return false;const step=phaseKey(state)+':'+state.since+':'+state.end;if(miniLock516===step)return true;if(Date.now()+offset>=state.end){miniLock516=step;return true}return false}\nfunction lockMini516(){if(!miniExpired516())return false;screen.querySelectorAll('button[data-act]').forEach(el=>{if(miniActions516.has(el.dataset.act))el.disabled=true});let el=$('miniWait516');if(!el){el=document.createElement('div');el.id='miniWait516';el.className='miniWait516';el.setAttribute('role','status');const timer=$('liveTime');(timer?.parentElement||$('actionFeedback57')||screen).insertAdjacentElement('afterend',el)}el.textContent='小遊戲時間到！操作已鎖定。等待結算及主控者確認，進行下一題。';return true}\nfunction clockUpdate(){if(!state)return;const locked516=lockMini516();"
+  ],
+  [
+   "if(state.phase==='pkPlay'&&sec===0)el.textContent='結算中…';",
+   "if(state.phase==='pkPlay'&&(sec===0||locked516))el.textContent=locked516?'時間到・已鎖定':'結算中…';"
+  ],
+  [
+   "if(needle){let x=",
+   "if(needle&&!locked516){let x="
+  ],
+  [
+   "async function act(a,data={},game=state?.game??1){if(!session",
+   "async function act(a,data={},game=state?.game??1){if(miniActions516.has(a)&&lockMini516())return false;if(!session"
+  ],
+  [
+   "let a=el.dataset.act,v=el.dataset.val,game=state?.game??1;try{",
+   "let a=el.dataset.act,v=el.dataset.val,game=state?.game??1;if(miniActions516.has(a)&&lockMini516())return;try{"
+  ],
+  [
+   "+cupProgress513(q.step+1)+'<section class=\"review514\"><h2>'",
+   "+cupProgress513(q.step+1)+(mini?'<div class=\"miniWait516\" role=\"status\">小遊戲已結束・操作已鎖定<br>'+(state.host?'請主控者確認積分，按下「開始第 1 題｜算術」。':'等待主控者確認，進行下一題。')+'</div>':'')+'<section class=\"review514\"><h2>'"
+  ]
+ ],
+ "public/index.html": [
+  [
+   "<details style=\"margin:12px 0;padding:12px;border:1px solid #bda66b;border-radius:10px\">",
+   "<details id=\"adminRoom516\" hidden style=\"margin:12px 0;padding:12px;border:1px solid #bda66b;border-radius:10px\">"
+  ],
+  [
+   "</details><div id=\"screen\"></div>",
+   "</details><details id=\"playerRoom516\" hidden><summary>房間選項</summary><button id=\"leavePlayer516\" type=\"button\" class=\"alt\">返回本房間加入頁</button></details><div id=\"screen\"></div>"
+  ],
+  [
+   "V5.15",
+   "V5.16"
+  ],
+  [
+   "V5.15",
+   "V5.16"
+  ],
+  [
+   "/app.js?v=5.15",
+   "/app.js?v=5.16"
+  ],
+  [
+   "/style.css?v=5.15",
+   "/style.css?v=5.16"
+  ]
+ ],
+ "server.js": [
+  [
+   "version:'5.15'",
+   "version:'5.16'"
+  ],
+  [
+   "mini:c.step<0?null:c.mini,",
+   "mini:c.step<0&&r.phase!=='cupReview514'?null:c.mini,"
+  ],
+  [
+   "if(['tap','memory','precision','puzzle512'].includes(a))check(!b?.cup513||b.cup513.step===-1,'小遊戲已結束');",
+   "if(['tap','memory','precision','puzzle512'].includes(a))check(r.phase==='pkPlay'&&r.end>now&&(!b?.cup513||b.cup513.step===-1),'小遊戲時間已到或已結束，等待主控者確認');"
+  ]
+ ]
+};
+for(const [f,rs] of Object.entries(ops516)){const fp=path.join(root,f);let s=fs.readFileSync(fp,"utf8");for(const [a,b] of rs){if(!s.includes(a))throw Error("V5.16 missing target: "+f+" "+a.slice(0,70));s=s.replace(a,()=>b)}fs.writeFileSync(fp,s)}
+fs.appendFileSync(path.join(root,"public/style.css"),"\n/* V5.16 invitation and deadline lock */\n#adminRoom516[hidden],#playerRoom516[hidden]{display:none!important}.miniWait516{background:#ead49e;color:#30271d;border:2px solid #ffdf9b;border-radius:14px;padding:15px;margin:12px 0;font-size:19px;font-weight:800;line-height:1.55;text-align:center}.miniWait516+section{margin-top:10px}#playerRoom516{margin:10px 0;font-size:14px}\n");
+console.log("V5.16 player-only invitation and deadline lock installed");
+}
